@@ -37,6 +37,19 @@ final class HistoryStoreTests {
         #expect(manager.storageError == nil)
     }
 
+    @Test func testsAreNeverSaved() throws {
+        let store = try open()
+        let manager = EventManager(store: store)
+        manager.startSession(isSimulated: true)
+        let sample = try manager.add("Sample", source: .agent)
+        manager.hide([sample.id])
+        let id = try #require(manager.session?.id)
+        manager.endSession()
+        #expect(store.pastSessions.isEmpty)
+        #expect(try store.events(in: id).isEmpty)
+        #expect(manager.storageError == nil)
+    }
+
     @Test func hiddenAndClearedEventsStayInHistoryAndStayHidden() throws {
         let manager = EventManager(store: try open())
         manager.startSession()

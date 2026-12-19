@@ -27,6 +27,7 @@ struct MilestonePanel: View {
                     .foregroundStyle(.red)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            EntryComposer(events: events)
             List(events.feed, selection: $selection) { EventRow(event: $0) }
                 .followsLatest(events.feed)
                 .contextMenu(forSelectionType: StreamEvent.ID.self) { ids in
@@ -38,7 +39,7 @@ struct MilestonePanel: View {
                 .overlay {
                     if events.feed.isEmpty {
                         ContentUnavailableView("No milestones yet", systemImage: "terminal",
-                            description: Text("Approved agents can publish while a session is running."))
+                            description: Text("Add your own above, or let approved agents publish during a session."))
                     }
                 }
                 .clipShape(.rect(cornerRadius: 12))

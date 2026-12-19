@@ -22,6 +22,15 @@ struct ClientAccessTests {
     private let store = MemoryStore()
     private let claude = ClientIdentity(path: "/versions/1/claude", signingID: "com.anthropic.claude-code", team: "TEAM1")
 
+    @Test(arguments: [
+        ("/claude/versions/2.1.32", "TEAM", "claude-code"),
+        ("/claude/versions/2.1.32", nil, "2.1.32"),
+        ("/claude-code/2.1.353/claude", "TEAM", "claude")
+    ] as [(String, String?, String)])
+    func versionedExecutablesAreNamedByTheirSignature(path: String, team: String?, name: String) {
+        #expect(ClientIdentity(path: path, signingID: "com.anthropic.claude-code", team: team).name == name)
+    }
+
     @Test func signedClientMatchesAfterItsPathChanges() {
         let updated = ClientIdentity(path: "/versions/2/claude", signingID: claude.signingID, team: claude.team)
         #expect(claude.matches(updated))

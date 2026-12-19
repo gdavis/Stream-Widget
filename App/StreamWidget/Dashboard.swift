@@ -22,17 +22,19 @@ private struct SessionPanel: View {
     var body: some View {
         HStack(spacing: 10) {
             if let current = runtime.events.session {
-                Label("Session Running", systemImage: "record.circle.fill")
+                Label(current.isSimulated ? "Test Running" : "Session Running", systemImage: current.isSimulated ? "testtube.2" : "record.circle.fill")
                     .font(.title2.bold())
                 Text(current.startedAt, style: .timer)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("End Session") { runtime.endSession() }
+                Button(current.isSimulated ? "End Test" : "End Session") { runtime.endSession() }
             } else {
                 Label("No Session Running", systemImage: "record.circle")
                     .font(.title2.bold())
                 Spacer()
+            }
+            if !runtime.events.isLive {
                 Button("Start Session") { runtime.startSession() }
                     .buttonStyle(.borderedProminent)
             }

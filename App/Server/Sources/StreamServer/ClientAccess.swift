@@ -6,7 +6,12 @@ public struct ClientIdentity: Codable, Sendable, Hashable {
     public let signingID: String?
     public let team: String?
 
-    public var name: String { URL(filePath: path).lastPathComponent }
+    public var name: String {
+        let file = URL(filePath: path).lastPathComponent
+        // some clients name their executable after its version, such as claude/versions/2.1.32
+        guard file.first?.isNumber == true, team != nil, let signed = signingID?.split(separator: ".").last else { return file }
+        return String(signed)
+    }
 
     public init(path: String, signingID: String?, team: String?) {
         self.path = path

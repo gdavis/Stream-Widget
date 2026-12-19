@@ -5,6 +5,11 @@ struct WidgetView: View {
     let widget: WidgetController
     let events: EventManager
 
+    private var status: (title: LocalizedStringKey, color: Color) {
+        if events.isLive { return ("LIVE", .mint) }
+        return events.isTesting ? ("TEST", .yellow) : ("OFFLINE", .orange)
+    }
+
     var body: some View {
         let pane = RoundedRectangle(cornerRadius: widget.radius, style: .circular)
         VStack(spacing: 14) {
@@ -13,9 +18,9 @@ struct WidgetView: View {
                 Text("SESSION LOG").tracking(1.5).bold()
                 Spacer()
                 Circle()
-                    .fill(events.session != nil ? Color.mint : .orange)
+                    .fill(status.color)
                     .frame(width: 7, height: 7)
-                Text(events.session != nil ? "LIVE" : "OFFLINE")
+                Text(status.title)
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
             }
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
@@ -42,6 +47,7 @@ private struct MilestoneList: View {
     let entries: [StreamEvent]
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var isAtBottom = true
+    @State private var showsNames = false
 
     private var isBrowsing: Bool { position.isPositionedByUser && !isAtBottom }
 
@@ -49,7 +55,7 @@ private struct MilestoneList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(entries) { entry in
-                    MilestoneRow(entry: entry)
+                    MilestoneRow(entry: entry, showsName: showsNames)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -58,6 +64,7 @@ private struct MilestoneList: View {
         .defaultScrollAnchor(.bottom)
         .scrollPosition($position)
         .scrollIndicators(.hidden)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 440 } action: { showsNames = $0 }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.visibleRect.maxY >= geometry.contentSize.height - 8
         } action: { _, atBottom in
@@ -108,6 +115,7 @@ private struct JumpButton: View {
 
 private struct MilestoneRow: View {
     let entry: StreamEvent
+    let showsName: Bool
     private static let timestamp = Date.VerbatimFormatStyle(
         format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits):\(second: .twoDigits)",
         timeZone: .current,
@@ -119,7 +127,15 @@ private struct MilestoneRow: View {
             Text(entry.timestamp, format: Self.timestamp)
                 .foregroundStyle(.white.opacity(0.6))
                 .fixedSize()
-            Image(systemName: "terminal").foregroundStyle(.mint)
+            Image(systemName: entry.style.icon)
+                .foregroundStyle(entry.style.color)
+                .frame(width: 18)
+            if showsName {
+                Text(entry.style.name)
+                    .foregroundStyle(entry.style.color)
+                    .lineLimit(1)
+                    .frame(width: 56, alignment: .leading)
+            }
             Text(entry.message).fixedSize(horizontal: false, vertical: true)
         }
     }

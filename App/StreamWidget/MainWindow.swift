@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppSection: CaseIterable, Identifiable {
-    case dashboard, history, clientAccess, settings
+    case dashboard, history, simulator, clientAccess, settings
 
     var id: Self { self }
 
@@ -9,6 +9,7 @@ enum AppSection: CaseIterable, Identifiable {
         switch self {
         case .dashboard: "Dashboard"
         case .history: "History"
+        case .simulator: "Simulator"
         case .clientAccess: "Client Access"
         case .settings: "Settings"
         }
@@ -18,6 +19,7 @@ enum AppSection: CaseIterable, Identifiable {
         switch self {
         case .dashboard: "gauge.with.dots.needle.50percent"
         case .history: "clock"
+        case .simulator: "testtube.2"
         case .clientAccess: "person.badge.key"
         case .settings: "gearshape"
         }
@@ -49,6 +51,7 @@ struct MainWindow: View {
                 switch section {
                 case .dashboard: Dashboard(runtime: runtime)
                 case .history: HistoryPage(history: runtime.history, events: runtime.events)
+                case .simulator: SimulatorPage(runtime: runtime)
                 case .clientAccess: ClientAccessPage(approvals: runtime.server.approvals)
                 case .settings: SettingsPage(widget: runtime.widget, history: runtime.history)
                 }

@@ -9,6 +9,9 @@ struct EventRow: View {
             Text(event.timestamp, style: .time)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+            Image(systemName: event.style.icon)
+                .foregroundStyle(event.style.color)
+                .frame(width: 18)
             Text(event.message)
                 .strikethrough(event.isHidden)
                 .foregroundStyle(event.isHidden ? .secondary : .primary)
@@ -16,9 +19,7 @@ struct EventRow: View {
             if event.isHidden {
                 Text("Removed").font(.caption).foregroundStyle(.secondary)
             }
-            if let author = event.author {
-                Text(author).font(.caption).foregroundStyle(.secondary)
-            }
+            Text(event.style.name).font(.caption).foregroundStyle(.secondary)
         }
     }
 }

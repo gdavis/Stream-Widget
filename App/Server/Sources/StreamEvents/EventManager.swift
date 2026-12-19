@@ -27,20 +27,35 @@ public final class EventManager {
         self.store = store
     }
 
-    public func startSession() {
+    public var isLive: Bool { session?.isSimulated == false }
+    public var isTesting: Bool { session?.isSimulated == true }
+
+    /// Starting a real session ends a running test. Otherwise the running session continues.
+    public func startSession(isSimulated: Bool = false) {
+        if isTesting, !isSimulated { endSession() }
         guard session == nil else { return }
         events.removeAll()
         storageError = nil
-        let new = StreamSession()
+        let new = StreamSession(isSimulated: isSimulated)
         session = new
         persist { try $0.save(new) }
     }
 
     public func endSession() {
         guard var ended = session else { return }
-        ended.endedAt = .now
         session = nil
+        if ended.isSimulated {
+            events.removeAll()
+            return
+        }
+        ended.endedAt = .now
         persist { try $0.save(ended) }
+    }
+
+    /// Adds an agent's milestone. Agents can't publish into a test.
+    public func publish(_ message: String, from agent: String) throws -> StreamEvent {
+        guard isLive else { throw EventError.noSession }
+        return try add(message, source: .agent, author: agent)
     }
 
     @discardableResult
@@ -95,7 +110,7 @@ public final class EventManager {
     }
 
     private func persist(_ save: (any EventStore) throws -> Void) {
-        guard let store else { return }
+        guard let store, !isTesting else { return }
         do { try save(store) }
         catch { storageError = error.localizedDescription }
     }

@@ -5,8 +5,8 @@ struct StatusIcon: View {
     let events: EventManager
 
     var body: some View {
-        Image(systemName: events.session == nil ? "record.circle" : "record.circle.fill")
-            .accessibilityLabel(events.session == nil ? "Stream Widget, no session" : "Stream Widget, session running")
+        Image(systemName: events.isLive ? "record.circle.fill" : "record.circle")
+            .accessibilityLabel(events.isLive ? "Stream Widget, session running" : "Stream Widget, no session")
     }
 }
 
@@ -22,10 +22,10 @@ struct StatusMenu: View {
             MainWindow.bringToFront()
         }
         Divider()
-        if runtime.events.session == nil {
-            Button("Start Session") { runtime.startSession() }
-        } else {
+        if runtime.events.isLive {
             Button("End Session") { runtime.endSession() }
+        } else {
+            Button("Start Session") { runtime.startSession() }
         }
         Divider()
         Button("Quit Stream Widget") { NSApp.terminate(nil) }

@@ -38,7 +38,7 @@ final class ServerModel {
             }
             do {
                 try await StreamServer.run(access: approvals.access) { message, client in
-                    try events.add(message, source: .agent, author: client.name)
+                    try events.publish(message, from: client.name)
                 } report: { [weak self] event in
                     self?.handle(event)
                 }

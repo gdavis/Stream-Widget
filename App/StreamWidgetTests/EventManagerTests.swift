@@ -97,4 +97,32 @@ struct EventManagerTests {
         #expect(manager.feed.first?.message == "6")
         #expect(manager.events.count == 205)
     }
+
+    @Test func agentsCannotPublishIntoATest() throws {
+        manager.startSession(isSimulated: true)
+        #expect(throws: EventError.noSession) { try manager.publish("Real", from: "claude") }
+        manager.startSession()
+        #expect(try manager.publish("Real", from: "claude").author == "claude")
+    }
+
+    @Test func aRealSessionReplacesATestButNotTheReverse() throws {
+        manager.startSession(isSimulated: true)
+        try manager.add("Sample", source: .agent)
+        manager.startSession()
+        #expect(manager.isLive)
+        #expect(manager.events.isEmpty)
+
+        try manager.add("Real", source: .manual)
+        manager.startSession(isSimulated: true)
+        #expect(manager.isLive)
+        #expect(manager.feed.map(\.message) == ["Real"])
+    }
+
+    @Test func endingATestRemovesItsSamples() throws {
+        manager.startSession(isSimulated: true)
+        try manager.add("Sample", source: .agent)
+        manager.endSession()
+        #expect(manager.session == nil)
+        #expect(manager.events.isEmpty)
+    }
 }

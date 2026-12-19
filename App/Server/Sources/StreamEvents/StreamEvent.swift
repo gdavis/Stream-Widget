@@ -4,11 +4,14 @@ public struct StreamSession: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let startedAt: Date
     public internal(set) var endedAt: Date?
+    /// Whether this is a test that only shows sample events and is never saved.
+    public let isSimulated: Bool
 
-    public init(id: UUID = UUID(), startedAt: Date = .now, endedAt: Date? = nil) {
+    public init(id: UUID = UUID(), startedAt: Date = .now, endedAt: Date? = nil, isSimulated: Bool = false) {
         self.id = id
         self.startedAt = startedAt
         self.endedAt = endedAt
+        self.isSimulated = isSimulated
     }
 }
 

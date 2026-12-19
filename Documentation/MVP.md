@@ -23,6 +23,28 @@ A terminal-inspired chronological feed mixing agent tasks, progress, completion,
 ### Twitch chat
 Independent chronological chat widget with usernames, colors, badges, emotes and message text. Support message deletion, moderation synchronization and configurable density. Keep chat separate from agent-facing context.
 
+### Planned: project and Twitch panes
+Not built yet. This replaces the single mixed log and the separate chat widget described above: one widget with two independent feeds, so fast-moving chat never pushes project work out of view.
+
+- **Project pane (left column):** a high-level log of what the streamer is working on. Each entry has an icon for its type of work, following the Gitmoji scheme used for commits, and a short description. Starting a bug conversation with an agent adds a bug entry describing the bug; starting a feature adds a feature entry naming it. Entries are persistent and stay visible much longer than Twitch activity.
+- **Twitch pane:** live chat, follows, subscriptions, donations and other Twitch events. It moves quickly, and older entries scroll away.
+
+Every event has a category, and the app decides which pane shows each category:
+
+- **System:** lasting project messages, shown in the project pane.
+- **Ephemeral:** short-lived activity such as chat and Twitch events, shown in the Twitch pane.
+
+Agents choose the category when they publish through MCP, along with the type of work. They name a category, never a pane, so the layout can change without changing the agents. Build the split before or together with the Twitch integration.
+
+Stretch goal: add more panes and categories, and let the streamer assign categories to panes.
+
+Still to decide:
+- Final category names, and which one applies when an agent doesn't choose.
+- Which types of work to include, and their icons.
+- Where the source icons and colors (me, Claude, Codex) go once the icon shows the type of work.
+- Whether build and Git events belong in the project pane.
+- Where donations come from, since donation monitoring is currently deferred.
+
 ### Window behavior
 Each widget has a stable capture title, borderless presentation, independent resizing, remembered dimensions and position, configurable background and optional always-on-top behavior. Use adaptive SwiftUI layouts to vary visible row count, typography and metadata based on available space. Share rendering components with native previews. Explore designs using Sketch MCP once configured.
 

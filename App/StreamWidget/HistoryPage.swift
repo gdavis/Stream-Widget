@@ -8,12 +8,13 @@ struct HistoryPage: View {
     @State private var selection: StreamSession.ID?
 
     private var pastSessions: [StreamSession] { history.store?.pastSessions ?? [] }
-    private var shown: StreamSession.ID? { selection ?? events.session?.id ?? pastSessions.first?.id }
+    private var live: StreamSession? { events.isLive ? events.session : nil }
+    private var shown: StreamSession.ID? { selection ?? live?.id ?? pastSessions.first?.id }
 
     var body: some View {
         HStack(spacing: 0) {
             List(selection: Binding { shown } set: { selection = $0 }) {
-                if let current = events.session {
+                if let current = live {
                     Section("Live Now") { SessionRow(session: current).tag(current.id) }
                 }
                 Section("Past Sessions") {
@@ -23,7 +24,7 @@ struct HistoryPage: View {
             .frame(width: 200)
             Divider()
             Group {
-                if let shown, shown == events.session?.id || shown == events.events.first?.sessionID {
+                if let shown, shown == live?.id || shown == events.events.first?.sessionID {
                     EventList(events: events.events)
                 } else if let shown, let store = history.store {
                     PastEvents(store: store, sessionID: shown)
@@ -35,7 +36,7 @@ struct HistoryPage: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .onChange(of: events.session?.id) { _, started in
+        .onChange(of: live?.id) { _, started in
             if started != nil { selection = nil }
         }
     }
