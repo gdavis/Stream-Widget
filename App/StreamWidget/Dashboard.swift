@@ -4,11 +4,13 @@ import SwiftUI
 
 struct Dashboard: View {
     let runtime: Runtime
+    @Binding var section: AppSection
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SessionPanel(runtime: runtime)
             WidgetPanel(widget: runtime.widget)
+            TwitchPanel(twitch: runtime.twitch, section: $section)
             ServerPanel(server: runtime.server)
             MilestonePanel(events: runtime.events)
         }
@@ -74,6 +76,23 @@ private struct ServerPanel: View {
                 if let error = server.errorMessage {
                     Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled)
                 }
+            }
+            .padding(8)
+        }
+    }
+}
+
+private struct TwitchPanel: View {
+    let twitch: TwitchModel
+    @Binding var section: AppSection
+
+    var body: some View {
+        GroupBox {
+            HStack {
+                TwitchStatusLabel(twitch: twitch).font(.headline)
+                Spacer()
+                Button(twitch.channel == nil ? "Set Up…" : "Change…") { section = .settings }
+                    .help("Choose a Twitch channel in Settings")
             }
             .padding(8)
         }

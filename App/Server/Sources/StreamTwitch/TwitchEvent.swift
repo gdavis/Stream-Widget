@@ -1,0 +1,134 @@
+import StreamEvents
+
+public enum TwitchEvent: Equatable, Sendable {
+    case posted(Post)
+    case removed(Removal)
+
+    public struct Post: Equatable, Sendable {
+        public let id: String
+        public let userID: String?
+        public let author: String
+        public let kind: StreamEvent.Kind
+        public let message: String
+        public var chat: ChatDetails?
+        /// Shared by a batch of gifted subs and the separate notice Twitch sends for each gift in it.
+        public var giftBatch: String?
+    }
+
+    public enum Removal: Equatable, Sendable {
+        case message(String)
+        case user(String)
+        case everything
+    }
+}
+
+extension TwitchEvent {
+    init?(_ message: IRCMessage) {
+        let tags = message.tags
+        // during a shared chat, Twitch also sends what's posted in the other channels
+        if let source = tags["source-room-id"], source != tags["room-id"] { return nil }
+        switch message.command {
+        case "PRIVMSG", "USERNOTICE":
+            guard let post = Post(message) else { return nil }
+            self = .posted(post)
+        case "CLEARMSG":
+            guard let id = tags["target-msg-id"] else { return nil }
+            self = .removed(.message(id))
+        case "CLEARCHAT":
+            self = .removed(tags["target-user-id"].map(Removal.user) ?? .everything)
+        default:
+            return nil
+        }
+    }
+}
+
+extension TwitchEvent.Post {
+    fileprivate init?(_ message: IRCMessage) {
+        let tags = message.tags
+        guard let id = tags["id"], let author = tags["display-name"] ?? tags["login"] ?? message.sender else { return nil }
+        self.id = id
+        self.author = author
+        userID = tags["user-id"]
+        let text = message.parameters.count > 1 ? Self.withoutAction(message.parameters[1]) : ""
+
+        if message.command == "PRIVMSG" || tags["msg-id"] == "announcement" {
+            guard let bits = tags["bits"].flatMap(Int.init) else {
+                kind = .chat
+                self.message = text
+                chat = ChatDetails(tags: tags)
+                return
+            }
+            kind = .cheer
+            self.message = Self.joined("\(author) cheered \(bits) \(bits == 1 ? "bit" : "bits")", Self.withoutCheers(text, totaling: bits))
+            return
+        }
+
+        guard let kind = tags["msg-id"].flatMap(StreamEvent.Kind.init(notice:)), let summary = tags["system-msg"] else { return nil }
+        self.kind = kind
+        self.message = Self.joined(summary, text)
+        if kind == .giftedSubscription { giftBatch = tags["msg-param-community-gift-id"] }
+    }
+
+    /// Messages sent with `/me` arrive wrapped in a marker.
+    private static func withoutAction(_ text: String) -> String {
+        let prefix = "\u{1}ACTION "
+        return text.hasPrefix(prefix) ? String(text.dropFirst(prefix.count).prefix { $0 != "\u{1}" }) : text
+    }
+
+    /// Leaves out words like `Cheer100`, but only when they account for all of the bits.
+    private static func withoutCheers(_ text: String, totaling bits: Int) -> String {
+        var total = 0
+        let words = text.split(separator: " ").filter { word in
+            let name = word.prefix { $0.isLetter }
+            guard !name.isEmpty, let amount = Int(word.dropFirst(name.count)) else { return true }
+            total += amount
+            return false
+        }
+        return total == bits ? words.joined(separator: " ") : text
+    }
+
+    private static func joined(_ summary: String, _ note: String) -> String {
+        note.isEmpty ? summary : "\(summary) “\(note)”"
+    }
+}
+
+private extension StreamEvent.Kind {
+    init?(notice: String) {
+        switch notice {
+        case "sub", "resub", "giftpaidupgrade", "anongiftpaidupgrade", "primepaidupgrade": self = .subscription
+        case "subgift", "submysterygift": self = .giftedSubscription
+        case "raid": self = .raid
+        default: return nil
+        }
+    }
+}
+
+private extension ChatDetails {
+    init(tags: [String: String]) {
+        let badges = Set(tags["badges", default: ""].split(separator: ",").map { $0.prefix { $0 != "/" } })
+        let role: Role? = if badges.contains("broadcaster") {
+            .broadcaster
+        } else if badges.contains("moderator") || badges.contains("lead_moderator") {
+            .moderator
+        } else if badges.contains("vip") {
+            .vip
+        } else if badges.contains("subscriber") || badges.contains("founder") {
+            .subscriber
+        } else {
+            nil
+        }
+        self.init(color: tags["color"], role: role, emotes: Self.emotes(in: tags["emotes", default: ""]))
+    }
+
+    /// Reads a list such as `25:0-4,12-16/1902:6-10`.
+    static func emotes(in list: String) -> [Emote] {
+        list.split(separator: "/").flatMap { entry -> [Emote] in
+            let parts = entry.split(separator: ":")
+            guard parts.count == 2 else { return [] }
+            return parts[1].split(separator: ",").compactMap { range in
+                let bounds = range.split(separator: "-").compactMap { Int($0) }
+                return bounds.count == 2 ? Emote(id: String(parts[0]), start: bounds[0], end: bounds[1]) : nil
+            }
+        }
+    }
+}

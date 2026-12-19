@@ -46,6 +46,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
     public let kind: Kind
     public let category: Category
     public let work: Work?
+    public let chat: ChatDetails?
     public internal(set) var message: String
     public internal(set) var status: Status?
     public internal(set) var isHidden: Bool
@@ -59,6 +60,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         kind: Kind = .milestone,
         category: Category? = nil,
         work: Work? = nil,
+        chat: ChatDetails? = nil,
         message: String,
         status: Status? = nil,
         isHidden: Bool = false
@@ -71,6 +73,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         self.kind = kind
         self.category = category ?? (source == .twitch ? .community : .project)
         self.work = work
+        self.chat = chat
         self.message = message
         self.status = status
         self.isHidden = isHidden

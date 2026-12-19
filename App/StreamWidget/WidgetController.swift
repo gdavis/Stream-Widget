@@ -77,7 +77,7 @@ final class WidgetController {
         panel.level = level
         // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
         panel.collectionBehavior = .managed
-        let host = NSHostingView(rootView: WidgetView(widget: self, events: events))
+        let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(EmoteImages()))
         host.sizingOptions = [.minSize]
         panel.contentView = host
         if let screen = NSScreen.main?.visibleFrame {

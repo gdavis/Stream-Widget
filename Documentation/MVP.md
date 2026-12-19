@@ -27,7 +27,7 @@ Independent chronological chat widget with usernames, colors, badges, emotes and
 This replaces the single mixed log and the separate chat widget described above: one widget with two independent feeds, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow.
 
 - **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
-- **Community:** live chat, follows, subscriptions, raids, cheers and eventually donations. Until Twitch is connected, only the simulator fills it. It can be hidden in Settings.
+- **Community:** live chat, subs, gifted subs, raids, cheers, and eventually follows and donations. It can be hidden in Settings.
 
 Every event has a category, `project` or `community`, named for what it's about rather than how long it lasts. The app sets it from the event's source. Agents send only a type of work (`feature`, `bug`, `refactor`, `design`, `test`, `docs`, `performance` or `setup`), so they can't post something that looks like it came from a viewer.
 
@@ -68,9 +68,23 @@ Expose a local authenticated MCP endpoint (proposed `/mcp`) to Codex, Claude Cod
 Identify agents, validate inputs and enforce message length limits. Agents report concise stream-safe summaries, not private conversations, secrets, file contents or raw commands. Configure reporting conventions in AGENTS.md and CLAUDE.md; MCP alone does not guarantee tool invocation. Investigate lifecycle hooks for reliable start/stop reporting where supported. Do not expose Twitch chat to agents by default. Validate SDK transport compatibility with Vapor and the actual agent clients.
 
 ## Twitch integration
-Reference project: `/Users/grantdavis/Workspace/Twitch-tvOS`. Review only this project when authorized; identify reusable Swift networking and parsing code and extract or modernize it as appropriate. Its contents have not yet been inspected.
+Enter a channel name in Settings. The app connects to that channel's public chat while it's open, without a Twitch login, and reconnects by itself when the connection drops. Messages are only shown and saved during a real session.
 
-Authenticate directly with Twitch using appropriate OAuth scopes. Receive chat, follows, subscriptions, gifts, raids, cheers and moderation events. Investigate EventSub WebSocket and the existing chat transport before choosing the implementation. Handle token refresh, reconnects, deduplication, badges and emotes. Route chat to its own widget and community events to the log. Support Twitch-side deletion, timeout and ban actions with appropriate permissions.
+- **Shown:** chat with name colors, role icons and emotes, plus subs, gifted subs, raids and cheers. A batch of gifted subs is one entry. Twitch's own wording is used for subs, gifts and raids.
+- **Moderation:** messages deleted on Twitch, and messages from people who are timed out or banned, leave the widget. They stay in history, marked as removed.
+- **Left out:** during a shared chat, messages from the other channels.
+- **Risk:** Twitch's documentation asks for a login to read chat, and doesn't mention connecting without one. If Twitch stops allowing it, chat needs the login below.
+
+The approach follows `/Users/grantdavis/Workspace/Twitch-tvOS`, which reads the same chat connection with a login. Its sample messages are reused as tests.
+
+### Optional login (next)
+Signing in with the channel's own account adds what Twitch only tells the streamer. Chat keeps working without it, or if it expires. Ask only for read permissions, so the app can't post, ban or change the channel, and keep the login in the Keychain.
+
+- **Viewer activity:** follows, channel point rewards, and bits spent on Power-ups.
+- **Channel activity:** hype trains, polls, predictions, goals, charity donations, shoutouts and ad breaks.
+- **Pictures:** Twitch's real badges in place of the role icons.
+
+Still to decide: which of these go on the widget and which only show in the Dashboard.
 
 ## Administration and moderation
 Live publication is automatic by default; no approval queue or AI moderation. Leverage Twitch AutoMod. Provide simple case-insensitive blocked keywords/phrases, blocked users and basic duplicate/flood protection. Reflect Twitch moderation events in the overlay. Optional broadcast delay is off by default. MCP events from authorized agents are published automatically after validation.
@@ -87,7 +101,7 @@ Show session state and elapsed time, Vapor/MCP/Twitch connection status, connect
 4. Native widgets: responsive windows, previews, simulator and animated event rows.
 5. Administration: public visibility, clearing, editing, filtering, emergency hide and persistence of moderation state.
 6. Vapor/MCP: embedded server, authenticated endpoint, agent tools and reporting conventions; test Claude and Codex.
-7. Twitch: reuse client code where practical, OAuth, chat, community events and moderation synchronization.
+7. Twitch: chat, community events and moderation synchronization from a channel name, then an optional login for events only the streamer can see.
 8. Development integrations: manual events first; Git and Xcode build signals where reliable, without delaying core MVP.
 9. Integration and polish: lifecycle, reconnects, session history, capture recovery, performance and privacy testing.
 10. Installation, once every feature is done: a signed copy in Applications, agent configs that point to it, a Set Up OBS button and setup docs.
@@ -122,4 +136,4 @@ Add a search bar to History so past messages can be found by their content.
 - Consider filters for sender, type of work and pane, which are already saved with each message.
 
 ## Open questions
-Native OBS capture behavior; reusable Twitch-tvOS components; exact Twitch authorization scopes; Swift MCP/Vapor transport integration; target macOS version and final widget visual design. No local repository files have been inspected or modified as part of drafting this specification.
+Native OBS capture behavior; Swift MCP/Vapor transport integration; target macOS version and final widget visual design. No local repository files have been inspected or modified as part of drafting this specification.

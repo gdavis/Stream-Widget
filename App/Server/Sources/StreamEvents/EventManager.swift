@@ -72,11 +72,12 @@ public final class EventManager {
         author: String? = nil,
         kind: StreamEvent.Kind = .milestone,
         work: StreamEvent.Work? = nil,
+        chat: ChatDetails? = nil,
         status: StreamEvent.Status? = nil
     ) throws -> StreamEvent {
         guard let session else { throw EventError.noSession }
         let event = StreamEvent(
-            sessionID: session.id, source: source, author: author, kind: kind, work: work, message: message, status: status
+            sessionID: session.id, source: source, author: author, kind: kind, work: work, chat: chat, message: message, status: status
         )
         events.append(event)
         persist { try $0.save([event]) }

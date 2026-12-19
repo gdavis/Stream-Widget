@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SettingsPage: View {
     @Bindable var widget: WidgetController
+    let twitch: TwitchModel
     let history: HistoryModel
     @State private var pending: HistoryRetention?
     @State private var expiredCount = 0
@@ -25,6 +26,7 @@ struct SettingsPage: View {
                         .frame(width: 44, alignment: .trailing)
                 }
             }
+            TwitchSettings(twitch: twitch)
             Section("History") {
                 Picker("Keep sessions for", selection: Binding { history.retention } set: { choose($0) }) {
                     ForEach(HistoryRetention.allCases) { Text($0.title).tag($0) }

@@ -26,6 +26,7 @@ final class EventRecord: NSManagedObject {
     @NSManaged var kind: String
     @NSManaged var category: String?
     @NSManaged var work: String?
+    @NSManaged var chat: Data?
     @NSManaged var message: String
     @NSManaged var status: String?
     @NSManaged var isHidden: Bool
@@ -35,7 +36,8 @@ final class EventRecord: NSManagedObject {
         guard let source = StreamEvent.Source(rawValue: source), let kind = StreamEvent.Kind(rawValue: kind) else { return nil }
         return StreamEvent(
             id: id, sessionID: session.id, timestamp: timestamp, source: source, author: author, kind: kind,
-            category: category.flatMap(StreamEvent.Category.init), work: work.flatMap(StreamEvent.Work.init), message: message, status: status.flatMap(StreamEvent.Status.init), isHidden: isHidden
+            category: category.flatMap(StreamEvent.Category.init), work: work.flatMap(StreamEvent.Work.init),
+            chat: chat.flatMap { try? JSONDecoder().decode(ChatDetails.self, from: $0) }, message: message, status: status.flatMap(StreamEvent.Status.init), isHidden: isHidden
         )
     }
 
@@ -47,6 +49,7 @@ final class EventRecord: NSManagedObject {
         kind = event.kind.rawValue
         category = event.category.rawValue
         work = event.work?.rawValue
+        chat = event.chat.flatMap { try? JSONEncoder().encode($0) }
         message = event.message
         status = event.status?.rawValue
         isHidden = event.isHidden

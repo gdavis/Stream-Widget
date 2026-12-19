@@ -38,21 +38,6 @@ private struct ProjectRow: View {
     }
 }
 
-private struct ChatRow: View {
-    private static let colors: [Color] = [.pink, .orange, .yellow, .green, .mint, .cyan, .blue, .purple]
-    let entry: StreamEvent
-
-    private var color: Color {
-        let total = entry.sender.unicodeScalars.reduce(UInt32(0)) { $0 &+ $1.value }
-        return Self.colors[Int(total) % Self.colors.count]
-    }
-
-    var body: some View {
-        Text("\(Text(entry.sender).bold().foregroundStyle(color)) \(entry.message)")
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 private struct CommunityEventRow: View {
     let entry: StreamEvent
 

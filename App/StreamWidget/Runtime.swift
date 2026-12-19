@@ -5,6 +5,7 @@ final class Runtime {
     let history: HistoryModel
     let events: EventManager
     let server: ServerModel
+    let twitch: TwitchModel
     let widget: WidgetController
     let simulator: Simulator
 
@@ -12,6 +13,7 @@ final class Runtime {
         history = HistoryModel()
         events = EventManager(store: history.store)
         server = ServerModel(events: events)
+        twitch = TwitchModel(events: events)
         widget = WidgetController(events: events)
         simulator = Simulator(events: events, widget: widget)
     }

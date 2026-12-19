@@ -29,6 +29,8 @@ final class HistoryStoreTests {
         let id = try #require(manager.session?.id)
         let task = try manager.add("Building", source: .build, author: "claude", kind: .task, status: .active)
         try manager.add("Fixing the restore button", source: .manual, work: .bug)
+        let chat = ChatDetails(color: "#1E90FF", role: .vip, emotes: [.init(id: "25", start: 0, end: 4)])
+        try manager.add("Kappa", source: .twitch, author: "viewer", kind: .chat, chat: chat)
         try manager.update(task.id, message: "Built", status: .completed)
         manager.endSession()
 
@@ -38,9 +40,10 @@ final class HistoryStoreTests {
         #expect(manager.storageError == nil)
     }
 
-    @Test func historyFromTheFirstVersionStillOpens() throws {
+    @Test(arguments: ["History", "History 2"])
+    func historyFromEarlierVersionsStillOpens(version: String) throws {
         let models = try #require(HistoryStore.modelURL)
-        let model = try #require(NSManagedObjectModel(contentsOf: models.appending(path: "History.mom")))
+        let model = try #require(NSManagedObjectModel(contentsOf: models.appending(path: "\(version).mom")))
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = try coordinator.addPersistentStore(type: .sqlite, at: folder.appending(path: "History.sqlite"))

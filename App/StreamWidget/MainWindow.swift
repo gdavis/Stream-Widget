@@ -49,11 +49,11 @@ struct MainWindow: View {
         } detail: {
             Group {
                 switch section {
-                case .dashboard: Dashboard(runtime: runtime)
+                case .dashboard: Dashboard(runtime: runtime, section: $section)
                 case .history: HistoryPage(history: runtime.history, events: runtime.events)
                 case .simulator: SimulatorPage(runtime: runtime)
                 case .clientAccess: ClientAccessPage(approvals: runtime.server.approvals)
-                case .settings: SettingsPage(widget: runtime.widget, history: runtime.history)
+                case .settings: SettingsPage(widget: runtime.widget, twitch: runtime.twitch, history: runtime.history)
                 }
             }
             .navigationTitle(section.title)
