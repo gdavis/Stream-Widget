@@ -55,7 +55,7 @@ The target uses automatic signing with the project's development team, hardened 
 
 ## Client configuration
 
-The [Codex](../.codex/config.toml) and [Claude Code](../.mcp.json) project files run the helper from this Mac's Xcode Debug build. **Client Access → Copy Helper Command** gives the command for the running build. The helper and the app must be signed by the same team. Moving the project folder changes the build path.
+The [Codex](../.codex/config.toml) and [Claude Code](../.mcp.json) project files run the helper from this Mac's Xcode Debug build. **Integrations → Copy Helper Command** gives the command for the running build. The helper and the app must be signed by the same team. Moving the project folder changes the build path.
 
 - **Codex** reads the file only in a trusted project. It caches the header for a connection, then runs the helper again after a 401 or 403.
 - **Claude Code** runs the helper after you trust the project and approve the server. It runs the helper on every connection and again after a 401 or 403. The npm version runs under `node`, so it can only use **Allow Once**. Use the native version for a saved approval.

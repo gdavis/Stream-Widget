@@ -54,18 +54,19 @@ final class Simulator {
     static let communityChoices = choices { $0.source == .twitch }
     private static let samples: [Sample] = [
         .project(.claude, .agent, author: "claude", work: .feature, "Building the two-pane widget layout"),
-        .project(.git, .git, "Checked out feature/session-log"),
+        .project(.git, .git, "Committed to feature/session-log"),
         .task(
             "Task that finishes", author: "claude", work: .bug, "Fixing the restore button",
             result: .init(status: .completed, message: "Fixed the restore button")
         ),
         .project(.codex, .agent, author: "codex", work: .bug, "Fixing timestamps that drift after midnight"),
         .project(.me, .manual, "Taking five, back soon"),
-        .project(.build, .build, "Build succeeded in 3.2s"),
+        .project(.build, .build, "StreamWidget build failed with 2 errors"),
         .project(.claude, .agent, author: "claude", work: .test, "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
         .project(.codex, .agent, author: "codex", work: .refactor, "Simplifying how messages are stored"),
         .project(.me, .manual, work: .design, "Next up: the settings page"),
-        .project(.git, .git, "Committed the new session log"),
+        .project(.build, .build, "StreamWidget build fixed"),
+        .project(.git, .git, "3 commits to main"),
         .task(
             "Task that fails", author: "codex", work: .performance, "Speeding up the history search",
             result: .init(status: .failed, message: "The faster history search missed some messages")

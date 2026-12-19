@@ -1,45 +1,33 @@
-import SwiftUI
 import StreamServer
+import SwiftUI
 
-struct ClientAccessPage: View {
+struct AgentsSection: View {
     let approvals: ClientApprovals
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Removing a client disconnects its sessions. It must ask again before publishing.")
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            List(approvals.access.grants) { grant in
+        Section {
+            ForEach(approvals.access.grants) { grant in
                 HStack(spacing: 12) {
                     ClientDetails(client: grant.client)
                     Spacer()
                     VStack(alignment: .trailing, spacing: 6) {
                         Button("Remove", role: .destructive) { approvals.revoke(grant) }
-                            .buttonStyle(.bordered)
                             .accessibilityLabel("Remove access for \(grant.client.path)")
                         Text(grant.persistent ? "Always" : "Session only")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 6)
             }
-            .listStyle(.inset)
-            .overlay {
-                if approvals.access.grants.isEmpty {
-                    ContentUnavailableView("No authorized clients", systemImage: "lock",
-                        description: Text("Connect an MCP client to request access."))
-                }
+            if approvals.access.grants.isEmpty {
+                Text("No agents yet. An agent asks for access the first time it connects.")
+                    .foregroundStyle(.secondary)
             }
             if let message = approvals.errorMessage {
                 Text(message).foregroundStyle(.red)
             }
             if let path = Bundle.main.executablePath {
-                HStack {
-                    Text("Configure your local MCP client with this build’s header helper.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Spacer()
+                LabeledContent("Set up a new agent with this build’s header helper") {
                     Button("Copy Helper Command") {
                         let board = NSPasteboard.general
                         board.clearContents()
@@ -47,8 +35,11 @@ struct ClientAccessPage: View {
                     }
                 }
             }
+        } header: {
+            Text("Agents")
+        } footer: {
+            Text("Removing an agent disconnects it. It must ask again before publishing.")
         }
-        .padding(20)
     }
 }
 

@@ -47,12 +47,14 @@ A task is one row in the project pane from start to finish, instead of a new row
 - History shows how each task ended, placed at the time it finished.
 
 ### Git and Xcode events
-Not built yet. The app picks these up itself, by watching files that Git and Xcode already write, so they don't depend on an agent.
+The app picks these up itself, by reading files that Git and Xcode already write, so they don't depend on an agent. It checks every 2 seconds, and only commits and builds made during a session are shown.
 
-- Each service has its own switch in Settings and starts off. The streamer also picks which projects to watch. Services added later work the same way.
-- Commit messages are never shown. A commit only shows its branch name.
-- For builds, only failures and the first success after one are shown, since agents build often.
-- Xcode's build list isn't documented by Apple, so an update could break it, and it only has finished builds.
+- **Integrations** lists everything that can post to the project pane: approved agents, then a switch for each service. Git and Xcode start off. Services added later get a switch there too.
+- The streamer picks which project folders to watch. A folder covers its repository, that repository's worktrees, and any Xcode project inside them.
+- Commit messages are never shown or saved. A commit only shows its branch: "Committed to main". More commits to that branch within 5 minutes share the entry: "3 commits to main". Amended commits, rebases and merges that only move the branch forward aren't counted.
+- For builds, only failures and the first success after one are shown, since agents build often: "StreamWidget build failed with 2 errors", then "StreamWidget build fixed". Failing again before it's fixed updates the same entry. File names and error text are never shown. Test runs aren't included.
+- Branch and scheme names do appear on stream.
+- Xcode's build list isn't documented by Apple, so an update could break it, and it only has finished builds. Projects that keep their builds outside Xcode's default DerivedData folder aren't found.
 
 ### Highlight a message
 Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It wraps again as it grows, starting from the same line breaks as its row. It always shows the whole message, even with a line limit. Clicking again shrinks it back into its row.
