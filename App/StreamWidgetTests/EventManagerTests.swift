@@ -1,0 +1,92 @@
+import StreamEvents
+import Testing
+
+@MainActor
+struct EventManagerTests {
+    private let manager = EventManager()
+
+    @Test func nothingIsPublishedWithoutASession() {
+        #expect(throws: EventError.noSession) { try manager.add("Early", source: .agent) }
+        manager.startSession()
+        manager.endSession()
+        #expect(throws: EventError.noSession) { try manager.add("Late", source: .agent) }
+        #expect(manager.events.isEmpty)
+    }
+
+    @Test func eventsFromEverySourceShareOneFeedInOrder() throws {
+        manager.startSession()
+        let first = try manager.add("Started", source: .agent, author: "claude")
+        let second = try manager.add("Back in five", source: .manual)
+        let third = try manager.add("pixelpilot followed", source: .twitch, author: "pixelpilot", kind: .follow)
+        #expect(manager.feed == [first, second, third])
+        #expect(Set(manager.feed.map(\.sessionID)) == [manager.session?.id])
+    }
+
+    @Test func updatingKeepsIdentityPositionAndUnchangedFields() throws {
+        manager.startSession()
+        let task = try manager.add("Building", source: .build, kind: .task, status: .active)
+        try manager.add("Something else", source: .manual)
+
+        try manager.update(task.id, status: .completed)
+        let updated = try #require(manager.feed.first)
+        #expect(updated.id == task.id)
+        #expect(updated.message == "Building")
+        #expect(updated.status == .completed)
+        #expect(manager.feed.count == 2)
+    }
+
+    @Test func updatingAnHiddenEventDoesNotRevealIt() throws {
+        manager.startSession()
+        let task = try manager.add("Building", source: .build, kind: .task, status: .active)
+        manager.setHidden(true, for: task.id)
+        try manager.update(task.id, message: "Built", status: .completed)
+        #expect(manager.feed.isEmpty)
+
+        manager.setHidden(false, for: task.id)
+        #expect(manager.feed.map(\.message) == ["Built"])
+    }
+
+    @Test func eventsFromAnEarlierSessionCannotBeUpdated() throws {
+        manager.startSession()
+        let old = try manager.add("Old", source: .agent)
+        manager.endSession()
+        #expect(throws: EventError.noSession) { try manager.update(old.id, message: "Changed") }
+        manager.startSession()
+        #expect(throws: EventError.unknownEvent) { try manager.update(old.id, message: "Changed") }
+    }
+
+    @Test func clearingHidesTheFeedButKeepsTheSessionsEvents() throws {
+        manager.startSession()
+        try manager.add("First", source: .agent)
+        manager.clearFeed()
+        try manager.add("Second", source: .agent)
+        #expect(manager.feed.map(\.message) == ["Second"])
+        #expect(manager.events.count == 2)
+    }
+
+    @Test func feedStaysVisibleAfterASessionEndsUntilTheNextOneStarts() throws {
+        manager.startSession()
+        try manager.add("Done", source: .agent)
+        manager.endSession()
+        #expect(manager.feed.count == 1)
+        manager.startSession()
+        #expect(manager.feed.isEmpty)
+    }
+
+    @Test func startingTwiceKeepsTheRunningSession() throws {
+        manager.startSession()
+        let id = manager.session?.id
+        try manager.add("Kept", source: .agent)
+        manager.startSession()
+        #expect(manager.session?.id == id)
+        #expect(manager.feed.count == 1)
+    }
+
+    @Test func feedShowsOnlyTheNewestEvents() throws {
+        manager.startSession()
+        for index in 1...205 { try manager.add("\(index)", source: .agent) }
+        #expect(manager.feed.count == 200)
+        #expect(manager.feed.first?.message == "6")
+        #expect(manager.events.count == 205)
+    }
+}

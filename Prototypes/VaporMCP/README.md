@@ -6,11 +6,11 @@ The target signs with the project's development team and stores approved clients
 
 ## Connect a client
 
-The project files for [Codex](../../.codex/config.toml) and [Claude Code](../../.mcp.json) are already set up for the Debug build on this Mac. Start the app, wait for **Listening**, then open a new client session in this repository.
+This prototype is kept for reference. The project files for [Codex](../../.codex/config.toml) and [Claude Code](../../.mcp.json) connect to the Stream Widget app in `App` instead, and both apps use port 8787. To test this one, quit Stream Widget, start VaporMCP, wait for **Listening**, then replace the client’s helper command with the one from **Client Access → Copy Helper Command**.
 
 The app asks before a new client can connect. Choose **Always Allow** to remember it, **Allow Once** to allow one connection, or **Deny**. If the client stops waiting while the prompt is open, choose an option and reconnect. A late **Allow Once** works for the next 2 minutes. Review or remove clients in **Client Access**.
 
-For another client, use **Client Access → Copy Helper Command**. The client must support Streamable HTTP and a command that supplies request headers. [MCP authentication](../../Documentation/MCP-Authentication.md) covers the design, its limits and the test checklist.
+Any other client must support Streamable HTTP and a command that supplies request headers. [MCP authentication](../../Documentation/MCP-Authentication.md) covers the design, its limits and the test checklist.
 
 ## Verify the connection
 
