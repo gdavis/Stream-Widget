@@ -1,9 +1,9 @@
 import StreamEvents
 import SwiftUI
 
-/// How an event's source looks in the widget and the app.
+/// How an event looks in the widget and the app, from its source or the type of Twitch activity.
 enum EventStyle: Hashable {
-    case me, claude, codex, agent(String?), build, git, chat, twitch
+    case me, claude, codex, agent(String?), build, git, chat, twitch(StreamEvent.Kind)
 
     var name: String {
         switch self {
@@ -27,7 +27,7 @@ enum EventStyle: Hashable {
         case .build: "hammer.fill"
         case .git: "arrow.triangle.branch"
         case .chat: "bubble.left.fill"
-        case .twitch: "heart.fill"
+        case .twitch(let kind): kind.icon
         }
     }
 
@@ -40,7 +40,7 @@ enum EventStyle: Hashable {
         case .build: .orange
         case .git: .cyan
         case .chat: .purple
-        case .twitch: .pink
+        case .twitch(let kind): kind.color
         }
     }
 }
@@ -57,12 +57,44 @@ extension StreamEvent {
         case .manual: .me
         case .build: .build
         case .git: .git
-        case .twitch: kind == .chat ? .chat : .twitch
+        case .twitch: kind == .chat ? .chat : .twitch(kind)
         }
     }
 
     /// Viewers go by their own name, and everything else by its source.
     var sender: String { category == .community ? author ?? style.name : style.name }
+}
+
+private extension StreamEvent.Kind {
+    var icon: String {
+        switch self {
+        case .milestone, .task, .chat, .follow: "heart.fill"
+        case .subscription: "star.fill"
+        case .giftedSubscription: "gift.fill"
+        case .raid: "person.3.fill"
+        case .cheer: "diamond.fill"
+        case .reward: "ticket.fill"
+        case .powerUp: "bolt.fill"
+        case .hypeTrain: "tram.fill"
+        case .charity: "heart.circle.fill"
+        case .goal: "flag.fill"
+        case .poll: "chart.bar.fill"
+        case .prediction: "sparkles"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .milestone, .task, .chat, .follow: .pink
+        case .subscription, .giftedSubscription: Color(red: 0.72, green: 0.55, blue: 1)
+        case .raid: .orange
+        case .cheer, .powerUp: .cyan
+        case .reward: .green
+        case .hypeTrain: .yellow
+        case .charity: .red
+        case .goal, .poll, .prediction: .blue
+        }
+    }
 }
 
 extension StreamEvent.Category {

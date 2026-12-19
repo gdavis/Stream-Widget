@@ -25,12 +25,18 @@ public struct ChatDetails: Codable, Equatable, Sendable {
     /// The viewer's name color as `#RRGGBB`, if they chose one.
     public let color: String?
     public let role: Role?
+    /// The badges beside the viewer's name, such as `subscriber/12`. Unknown for messages saved before badges were kept.
+    public let badges: [String]?
     public let emotes: [Emote]
+    /// Whether the viewer spent channel points to highlight the message. Unknown for messages saved before this was kept.
+    public let isHighlighted: Bool?
 
-    public init(color: String? = nil, role: Role? = nil, emotes: [Emote] = []) {
+    public init(color: String? = nil, role: Role? = nil, badges: [String]? = nil, emotes: [Emote] = [], isHighlighted: Bool? = nil) {
         self.color = color
         self.role = role
+        self.badges = badges
         self.emotes = emotes
+        self.isHighlighted = isHighlighted
     }
 
     /// Splits a message into text and emotes, in order. Emotes that don't fit the message stay as text.

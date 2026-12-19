@@ -90,6 +90,9 @@ private struct TwitchPanel: View {
         GroupBox {
             HStack {
                 TwitchStatusLabel(twitch: twitch).font(.headline)
+                if twitch.account.state == .expired {
+                    Text("Login expired").foregroundStyle(.orange)
+                }
                 Spacer()
                 Button(twitch.channel == nil ? "Set Up…" : "Change…") { section = .settings }
                     .help("Choose a Twitch channel in Settings")

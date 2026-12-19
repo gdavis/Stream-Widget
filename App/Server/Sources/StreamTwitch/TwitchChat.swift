@@ -1,11 +1,5 @@
 import Foundation
 
-public enum TwitchStatus: Sendable {
-    case connecting, connected, reconnecting
-    /// Twitch accepted the connection but never confirmed joining the channel.
-    case channelNotFound
-}
-
 /// Reads a channel's public chat without an account, and reconnects whenever the connection drops.
 @MainActor
 public final class TwitchChat {
@@ -36,14 +30,9 @@ public final class TwitchChat {
 
     /// Runs until its task is cancelled.
     public func run() async {
-        report(.connecting)
-        var delay = 1
-        while !Task.isCancelled {
+        await stayConnected(report: report) {
             await listen()
-            guard !Task.isCancelled else { return }
-            report(.reconnecting)
-            delay = hasJoined ? 1 : min(delay * 2, 30)
-            try? await Task.sleep(for: .seconds(delay))
+            return hasJoined
         }
     }
 

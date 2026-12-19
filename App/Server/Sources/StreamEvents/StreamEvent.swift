@@ -31,6 +31,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
 
     public enum Kind: String, Sendable {
         case milestone, task, chat, follow, subscription, giftedSubscription, raid, cheer
+        case reward, powerUp, hypeTrain, charity, goal, poll, prediction
     }
 
     public enum Status: String, Sendable {

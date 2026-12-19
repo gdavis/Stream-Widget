@@ -20,10 +20,7 @@ struct TwitchSettings: View {
             }
             if twitch.channel != nil {
                 LabeledContent {
-                    Button("Disconnect") {
-                        twitch.disconnect()
-                        draft = ""
-                    }
+                    Button("Disconnect") { twitch.disconnect() }
                 } label: {
                     TwitchStatusLabel(twitch: twitch)
                 }
@@ -31,8 +28,9 @@ struct TwitchSettings: View {
             Text("Chat, subs, gifted subs, raids and cheers show in the community pane during a session. No Twitch login needed.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+            TwitchLoginRow(twitch: twitch)
         }
-        .onAppear { draft = twitch.channel?.name ?? "" }
+        .onChange(of: twitch.channel, initial: true) { draft = twitch.channel?.name ?? "" }
     }
 
     private func connect() {

@@ -39,13 +39,18 @@ private struct ProjectRow: View {
 }
 
 private struct CommunityEventRow: View {
+    /// The moments worth noticing mid-stream.
+    private static let highlighted: Set<StreamEvent.Kind> = [.raid, .giftedSubscription, .hypeTrain]
     let entry: StreamEvent
+
+    private var isHighlighted: Bool { Self.highlighted.contains(entry.kind) }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            EventIcon(event: entry)
+            EventIcon(event: entry).frame(width: 24)
             Text(entry.message).bold().fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(entry.style.color)
+        .foregroundStyle(isHighlighted ? .white : entry.style.color)
+        .modifier(Highlight(color: isHighlighted ? entry.style.color : nil))
     }
 }

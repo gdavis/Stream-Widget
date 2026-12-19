@@ -7,7 +7,8 @@ public enum TwitchEvent: Equatable, Sendable {
     public struct Post: Equatable, Sendable {
         public let id: String
         public let userID: String?
-        public let author: String
+        /// The viewer it came from, or nothing for something about the whole channel.
+        public let author: String?
         public let kind: StreamEvent.Kind
         public let message: String
         public var chat: ChatDetails?
@@ -117,7 +118,13 @@ private extension ChatDetails {
         } else {
             nil
         }
-        self.init(color: tags["color"], role: role, emotes: Self.emotes(in: tags["emotes", default: ""]))
+        self.init(
+            color: tags["color"],
+            role: role,
+            badges: tags["badges", default: ""].split(separator: ",").map(String.init),
+            emotes: Self.emotes(in: tags["emotes", default: ""]),
+            isHighlighted: tags["msg-id"] == "highlighted-message"
+        )
     }
 
     /// Reads a list such as `25:0-4,12-16/1902:6-10`.

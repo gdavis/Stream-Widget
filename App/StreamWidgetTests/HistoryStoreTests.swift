@@ -29,7 +29,7 @@ final class HistoryStoreTests {
         let id = try #require(manager.session?.id)
         let task = try manager.add("Building", source: .build, author: "claude", kind: .task, status: .active)
         try manager.add("Fixing the restore button", source: .manual, work: .bug)
-        let chat = ChatDetails(color: "#1E90FF", role: .vip, emotes: [.init(id: "25", start: 0, end: 4)])
+        let chat = ChatDetails(color: "#1E90FF", role: .vip, badges: ["vip/1"], emotes: [.init(id: "25", start: 0, end: 4)], isHighlighted: true)
         try manager.add("Kappa", source: .twitch, author: "viewer", kind: .chat, chat: chat)
         try manager.update(task.id, message: "Built", status: .completed)
         manager.endSession()

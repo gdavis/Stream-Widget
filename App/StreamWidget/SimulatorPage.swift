@@ -33,19 +33,8 @@ struct SimulatorPage: View {
                         Text("One project message for every \(Simulator.chatPerMilestone) community messages.")
                     }
                 }
-                Section("One at a Time") {
-                    ForEach(Simulator.senders, id: \.self) { sender in
-                        LabeledContent {
-                            Button("Send") { simulator.send(from: sender) }
-                        } label: {
-                            Label {
-                                Text(sender.name.capitalized)
-                            } icon: {
-                                Image(systemName: sender.icon).foregroundStyle(sender.color)
-                            }
-                        }
-                    }
-                }
+                SampleSection(title: "Project", choices: Simulator.projectChoices, send: simulator.send)
+                SampleSection(title: "Community", choices: Simulator.communityChoices, send: simulator.send)
             }
             .disabled(runtime.events.isLive)
         }
@@ -55,5 +44,27 @@ struct SimulatorPage: View {
     private var status: LocalizedStringKey {
         if runtime.events.isLive { return "End your session to run a test" }
         return runtime.events.isTesting ? "Test running" : "No test running"
+    }
+}
+
+private struct SampleSection: View {
+    let title: LocalizedStringKey
+    let choices: [Simulator.Choice]
+    let send: (Simulator.Choice) -> Void
+
+    var body: some View {
+        Section(title) {
+            ForEach(choices, id: \.self) { choice in
+                LabeledContent {
+                    Button("Send") { send(choice) }
+                } label: {
+                    Label {
+                        Text(choice.name)
+                    } icon: {
+                        Image(systemName: choice.style.icon).foregroundStyle(choice.style.color)
+                    }
+                }
+            }
+        }
     }
 }

@@ -13,8 +13,9 @@ final class Runtime {
         history = HistoryModel()
         events = EventManager(store: history.store)
         server = ServerModel(events: events)
-        twitch = TwitchModel(events: events)
-        widget = WidgetController(events: events)
+        let images = ChatImages()
+        twitch = TwitchModel(events: events, images: images)
+        widget = WidgetController(events: events, images: images)
         simulator = Simulator(events: events, widget: widget)
     }
 

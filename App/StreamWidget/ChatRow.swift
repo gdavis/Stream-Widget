@@ -2,9 +2,10 @@ import StreamEvents
 import SwiftUI
 
 struct ChatRow: View {
+    private static let highlight = Color(red: 0.57, green: 0.27, blue: 1)
     private static let colors: [Color] = [.pink, .orange, .yellow, .green, .mint, .cyan, .blue, .purple]
     let entry: StreamEvent
-    @Environment(EmoteImages.self) private var emotes
+    @Environment(ChatImages.self) private var images
 
     private var color: Color {
         if let chosen = entry.chat?.color.flatMap(Color.init(chatColor:)) { return chosen }
@@ -12,8 +13,15 @@ struct ChatRow: View {
         return Self.colors[Int(total) % Self.colors.count]
     }
 
+    private var badges: [URL] { entry.chat?.badges?.compactMap { images.badges[$0] } ?? [] }
+    private var emotes: [URL] { entry.chat?.emotes.map { ChatImages.emote($0.id) } ?? [] }
+
     private var name: Text {
         let name = Text(entry.sender).bold().foregroundStyle(color)
+        let pictures = badges.compactMap { images.images[$0] }
+        if !pictures.isEmpty {
+            return pictures.reversed().reduce(name) { Text("\(Text(Image(nsImage: $1)).baselineOffset(-3)) \($0)") }
+        }
         guard let role = entry.chat?.role else { return name }
         return Text("\(Text(Image(systemName: role.icon)).foregroundStyle(role.color)) \(name)")
     }
@@ -25,7 +33,7 @@ struct ChatRow: View {
             case .text(let words):
                 return Text("\(text)\(words)")
             case .emote(let id, let name):
-                guard let image = emotes.images[id] else { return Text("\(text)\(name)") }
+                guard let image = images.images[ChatImages.emote(id)] else { return Text("\(text)\(name)") }
                 return Text("\(text)\(Text(Image(nsImage: image)).baselineOffset(-5).accessibilityLabel(name))")
             }
         }
@@ -34,7 +42,9 @@ struct ChatRow: View {
     var body: some View {
         Text("\(name) \(message)")
             .fixedSize(horizontal: false, vertical: true)
-            .task { await emotes.load(entry.chat?.emotes ?? []) }
+            .modifier(Highlight(color: entry.chat?.isHighlighted == true ? Self.highlight : nil))
+            .task { await images.load(emotes, height: 20) }
+            .task(id: badges) { await images.load(badges, height: 16) }
     }
 }
 

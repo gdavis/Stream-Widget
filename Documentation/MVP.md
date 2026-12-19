@@ -77,14 +77,18 @@ Enter a channel name in Settings. The app connects to that channel's public chat
 
 The approach follows `/Users/grantdavis/Workspace/Twitch-tvOS`, which reads the same chat connection with a login. Its sample messages are reused as tests.
 
-### Optional login (next)
-Signing in with the channel's own account adds what Twitch only tells the streamer. Chat keeps working without it, or if it expires. Ask only for read permissions, so the app can't post, ban or change the channel, and keep the login in the Keychain.
+### Optional login
+**Settings → Twitch → Sign in with Twitch** opens Twitch's approval page in the browser. Signing in with the channel's own account adds what Twitch only tells the streamer. The app never sees the password, asks only for read permissions, and keeps the login in the Keychain. The login renews itself. If Twitch stops accepting it, Settings and the Dashboard say so, and chat keeps working.
 
-- **Viewer activity:** follows, channel point rewards, and bits spent on Power-ups.
-- **Channel activity:** hype trains, polls, predictions, goals, charity donations, shoutouts and ad breaks.
+- **Viewer activity:** follows, channel point rewards, and bits spent on Power-ups. Follows within 30 seconds of each other share one entry. Text typed with a reward isn't shown on its line. A highlighted message stands out in chat instead of getting a line of its own.
+- **Channel activity:** hype trains, charity donations, goals reached, and poll and prediction results. Goals that weren't reached, polls without votes and canceled predictions are left out.
 - **Pictures:** Twitch's real badges in place of the role icons.
 
-Still to decide: which of these go on the widget and which only show in the Dashboard.
+These all show in the community pane and the Dashboard, each type with its own icon and color. Raids, gifted subs, hype trains and highlighted messages also get a tinted background. Each is requested separately, so a channel that can't use one still gets the rest, and Settings lists what Twitch refused.
+
+While streaming, keep the browser hidden during sign-in. The approval page shows a one-time code and the account.
+
+Stretch goals for a later version: ad breaks, shoutouts, goal progress, and votes while a poll or prediction is open.
 
 ## Administration and moderation
 Live publication is automatic by default; no approval queue or AI moderation. Leverage Twitch AutoMod. Provide simple case-insensitive blocked keywords/phrases, blocked users and basic duplicate/flood protection. Reflect Twitch moderation events in the overlay. Optional broadcast delay is off by default. MCP events from authorized agents are published automatically after validation.
@@ -134,6 +138,21 @@ Add a search bar to History so past messages can be found by their content.
 - Search every saved session at once, including the running one.
 - Show each match with its session and time. Choosing a match opens that session at the message.
 - Consider filters for sender, type of work and pane, which are already saved with each message.
+
+### Animated emotes
+
+Play animated emotes in the widget. Today they show as a single still frame.
+
+- Download the animated version of an emote when Twitch has one. The app currently asks for the still version of every emote.
+- Keep the widget smooth when fast chat shows many animated emotes at once.
+- Stay still when **Reduce Motion** is on.
+
+### Dock icon
+
+Give Stream Widget its own app icon and show it in the Dock, so the streamer can switch to it like any other app. Today it only lives in the menu bar.
+
+- Clicking the Dock icon brings the Dashboard forward.
+- Keep the menu bar icon for quick session controls. It's the secondary way in.
 
 ## Open questions
 Native OBS capture behavior; Swift MCP/Vapor transport integration; target macOS version and final widget visual design. No local repository files have been inspected or modified as part of drafting this specification.

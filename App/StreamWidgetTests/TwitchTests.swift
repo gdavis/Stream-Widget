@@ -20,6 +20,7 @@ struct TwitchMessageTests {
         #expect(post.message == "Kappa Keepo Kappa")
         #expect(post.chat?.color == "#0D4200")
         #expect(post.chat?.role == .moderator)
+        #expect(post.chat?.badges == ["moderator/1", "subscriber/12"])
         #expect(post.chat?.fragments(of: post.message) == [
             .emote(id: "25", name: "Kappa"), .text(" "), .emote(id: "1902", name: "Keepo"), .text(" "), .emote(id: "25", name: "Kappa")
         ])
@@ -61,6 +62,14 @@ struct TwitchMessageTests {
         let post = try post("@bits=\(bits);display-name=Ronni;id=m1 :ronni!ronni@ronni PRIVMSG #c :\(text)")
         #expect(post.kind == .cheer)
         #expect(post.message == expected)
+    }
+
+    @Test(arguments: [("msg-id=highlighted-message;", true), ("", false)])
+    func highlightedMessagesAreMarked(tag: String, isHighlighted: Bool) throws {
+        let post = try post("@display-name=ronni;id=m1;\(tag)user-id=1 :ronni!r@r PRIVMSG #dallas :look here")
+        #expect(post.kind == .chat)
+        #expect(post.message == "look here")
+        #expect(post.chat?.isHighlighted == isHighlighted)
     }
 
     @Test func resubsIncludeTheViewersNote() throws {

@@ -34,10 +34,12 @@ final class WidgetController {
         didSet { window?.buttonFrames = Array(buttonFrames.values) }
     }
     @ObservationIgnored private let events: EventManager
+    @ObservationIgnored private let images: ChatImages
     @ObservationIgnored private var window: WidgetWindow?
 
-    init(events: EventManager) {
+    init(events: EventManager, images: ChatImages) {
         self.events = events
+        self.images = images
     }
 
     func show() {
@@ -77,7 +79,7 @@ final class WidgetController {
         panel.level = level
         // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
         panel.collectionBehavior = .managed
-        let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(EmoteImages()))
+        let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(images))
         host.sizingOptions = [.minSize]
         panel.contentView = host
         if let screen = NSScreen.main?.visibleFrame {

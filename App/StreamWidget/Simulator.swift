@@ -5,38 +5,79 @@ import StreamEvents
 @MainActor
 @Observable
 final class Simulator {
-    private struct Sample {
+    /// A type of message the simulator can send. Types with several samples take turns.
+    struct Choice: Hashable {
+        let name: String
         let style: EventStyle
+    }
+
+    private struct Sample {
+        let choice: Choice
         let source: StreamEvent.Source
         var author: String?
         var kind = StreamEvent.Kind.milestone
         var work: StreamEvent.Work?
         var chat: ChatDetails?
         let message: String
+
+        static func project(
+            _ style: EventStyle, _ source: StreamEvent.Source, author: String? = nil, work: StreamEvent.Work? = nil, _ message: String
+        ) -> Self {
+            Self(choice: Choice(name: style.name.capitalized, style: style), source: source, author: author, work: work, message: message)
+        }
+
+        static func chat(_ name: String = "Chat message", from author: String, details: ChatDetails? = nil, _ message: String) -> Self {
+            Self(choice: Choice(name: name, style: .chat), source: .twitch, author: author, kind: .chat, chat: details, message: message)
+        }
+
+        static func twitch(_ name: String, _ kind: StreamEvent.Kind, from author: String? = nil, _ message: String) -> Self {
+            Self(choice: Choice(name: name, style: .twitch(kind)), source: .twitch, author: author, kind: kind, message: message)
+        }
     }
 
-    static let senders: [EventStyle] = [.me, .claude, .codex, .build, .git, .chat, .twitch]
     static let chatPerMilestone = 4
-    private static let samples = [
-        Sample(style: .claude, source: .agent, author: "claude", work: .feature, message: "Building the two-pane widget layout"),
-        Sample(style: .git, source: .git, message: "Checked out feature/session-log"),
-        Sample(style: .codex, source: .agent, author: "codex", work: .bug, message: "Fixing timestamps that drift after midnight"),
-        Sample(style: .me, source: .manual, message: "Taking five, back soon"),
-        Sample(style: .build, source: .build, message: "Build succeeded in 3.2s"),
-        Sample(style: .claude, source: .agent, author: "claude", work: .test, message: "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
-        Sample(style: .codex, source: .agent, author: "codex", work: .refactor, message: "Simplifying how messages are stored"),
-        Sample(style: .me, source: .manual, work: .design, message: "Next up: the settings page"),
-        Sample(style: .git, source: .git, message: "Committed the new session log"),
-        Sample(style: .chat, source: .twitch, author: "pixelpilot", kind: .chat, chat: ChatDetails(color: "#1E90FF", role: .subscriber), message: "hey, just got here! what are we building?"),
-        Sample(style: .chat, source: .twitch, author: "bytewave", kind: .chat, message: "that layout looks so clean"),
-        Sample(style: .twitch, source: .twitch, author: "pixelpilot", kind: .cheer, message: "pixelpilot cheered 100 bits “keep it up!”"),
-        Sample(style: .chat, source: .twitch, author: "mossy_dev", kind: .chat, message: "is this SwiftUI or AppKit? I tried something similar last year and gave up on the window handling"),
-        Sample(style: .chat, source: .twitch, author: "devclub", kind: .chat, chat: ChatDetails(color: "#0000FF", emotes: [.init(id: "425618", start: 0, end: 2)]), message: "LUL"),
-        Sample(style: .twitch, source: .twitch, author: "devclub", kind: .raid, message: "devclub raided with 42 viewers"),
-        Sample(style: .chat, source: .twitch, author: "nightowl", kind: .chat, chat: ChatDetails(color: "#FF69B4", role: .moderator), message: "raid hype!!"),
-        Sample(style: .chat, source: .twitch, author: "bytewave", kind: .chat, message: "tests passing on the first try, suspicious"),
-        Sample(style: .twitch, source: .twitch, author: "bytewave", kind: .subscription, message: "bytewave subscribed at Tier 1. They've subscribed for 6 months!")
+    static let projectChoices = choices { $0.source != .twitch }
+    static let communityChoices = choices { $0.source == .twitch }
+    private static let samples: [Sample] = [
+        .project(.claude, .agent, author: "claude", work: .feature, "Building the two-pane widget layout"),
+        .project(.git, .git, "Checked out feature/session-log"),
+        .project(.codex, .agent, author: "codex", work: .bug, "Fixing timestamps that drift after midnight"),
+        .project(.me, .manual, "Taking five, back soon"),
+        .project(.build, .build, "Build succeeded in 3.2s"),
+        .project(.claude, .agent, author: "claude", work: .test, "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
+        .project(.codex, .agent, author: "codex", work: .refactor, "Simplifying how messages are stored"),
+        .project(.me, .manual, work: .design, "Next up: the settings page"),
+        .project(.git, .git, "Committed the new session log"),
+        .chat(from: "pixelpilot", details: ChatDetails(color: "#1E90FF", role: .subscriber, badges: ["subscriber/0"]), "hey, just got here! what are we building?"),
+        .chat(from: "bytewave", "that layout looks so clean"),
+        .twitch("Cheer", .cheer, from: "pixelpilot", "pixelpilot cheered 100 bits “keep it up!”"),
+        .chat(from: "mossy_dev", "is this SwiftUI or AppKit? I tried something similar last year and gave up on the window handling"),
+        .chat("Highlighted message", from: "mossy_dev", details: ChatDetails(isHighlighted: true), "can you show how the window handling works?"),
+        .chat(from: "devclub", details: ChatDetails(color: "#0000FF", emotes: [.init(id: "425618", start: 0, end: 2)]), "LUL"),
+        .twitch("Follow", .follow, from: "nightowl", "nightowl followed"),
+        .twitch("Several follows", .follow, from: "mossy_dev", "mossy_dev and 4 others followed"),
+        .twitch("Raid", .raid, from: "devclub", "42 raiders from devclub have joined!"),
+        .chat(from: "nightowl", details: ChatDetails(color: "#FF69B4", role: .moderator, badges: ["moderator/1"]), "raid hype!!"),
+        .chat(from: "bytewave", "tests passing on the first try, suspicious"),
+        .twitch("Sub", .subscription, from: "nightowl", "nightowl subscribed with Prime."),
+        .twitch("Resub with a note", .subscription, from: "bytewave", "bytewave subscribed at Tier 1. They've subscribed for 6 months! “Great stream, keep it up!”"),
+        .twitch("Gifted sub", .giftedSubscription, from: "pixelpilot", "pixelpilot gifted a Tier 1 sub to mossy_dev!"),
+        .twitch("Several gifted subs", .giftedSubscription, from: "devclub", "devclub is gifting 5 Tier 1 Subs to the community! They've gifted a total of 20 in the channel!"),
+        .twitch("Hype train start", .hypeTrain, "A hype train started!"),
+        .twitch("Channel point reward", .reward, from: "nightowl", "nightowl redeemed Pick the next song"),
+        .twitch("Power-up", .powerUp, from: "devclub", "devclub used On-Screen Celebration for 50 bits"),
+        .twitch("Hype train end", .hypeTrain, "The hype train reached level 3!"),
+        .twitch("Poll result", .poll, "Poll “Tabs or spaces?”: Tabs won with 12 votes"),
+        .twitch("Prediction result", .prediction, "Prediction “Will the tests pass?”: Yes won"),
+        .twitch("Charity donation", .charity, from: "mossy_dev", "mossy_dev donated $5.00 to the local food bank"),
+        .twitch("Goal reached", .goal, "Goal reached: 100 followers")
     ]
+
+    private static func choices(where matches: (Sample) -> Bool) -> [Choice] {
+        samples.filter(matches).reduce(into: []) { choices, sample in
+            if !choices.contains(sample.choice) { choices.append(sample.choice) }
+        }
+    }
 
     var interval = 2
     private(set) var isStreaming = false
@@ -50,8 +91,8 @@ final class Simulator {
         self.widget = widget
     }
 
-    func send(from sender: EventStyle) {
-        send { $0.style == sender }
+    func send(_ choice: Choice) {
+        send { $0.choice == choice }
     }
 
     func startStreaming() {

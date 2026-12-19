@@ -1,0 +1,28 @@
+import AppKit
+import Observation
+import StreamEvents
+
+/// Downloads emotes and badges from Twitch and keeps them while the app is open.
+@MainActor
+@Observable
+final class ChatImages {
+    private static let emotes = URL(string: "https://static-cdn.jtvnw.net/emoticons/v2")!
+    private(set) var images: [URL: NSImage] = [:]
+    /// Where to find each badge's picture, by names such as `subscriber/12`. Twitch only lists these for a signed-in account.
+    var badges: [String: URL] = [:]
+    @ObservationIgnored private var loading: Set<URL> = []
+
+    static func emote(_ id: String) -> URL {
+        emotes.appending(component: id).appending(path: "static/dark/2.0")
+    }
+
+    func load(_ urls: [URL], height: CGFloat) async {
+        for url in urls where images[url] == nil && loading.insert(url).inserted {
+            defer { loading.remove(url) }
+            guard let (data, _) = try? await URLSession.shared.data(from: url),
+                  let image = NSImage(data: data), image.size.height > 0 else { continue }
+            image.size = NSSize(width: height * image.size.width / image.size.height, height: height)
+            images[url] = image
+        }
+    }
+}
