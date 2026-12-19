@@ -13,6 +13,11 @@ struct SettingsPage: View {
             Section("Widget") {
                 Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
                 Toggle("Show the community pane", isOn: $widget.showsCommunity)
+                Picker("Line limit for community messages", selection: $widget.communityLineLimit) {
+                    Text("None").tag(Int?.none)
+                    Divider()
+                    ForEach(1...10, id: \.self) { Text("^[\($0) line](inflect: true)").tag(Int?.some($0)) }
+                }
                 LabeledContent("Background opacity") {
                     Slider(value: $widget.opacity, in: 0...1).accessibilityLabel("Background opacity")
                     Text(widget.opacity, format: .percent.precision(.fractionLength(0)))

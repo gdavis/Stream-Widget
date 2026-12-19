@@ -20,7 +20,12 @@ struct WidgetView: View {
         .overlay {
             if let entry = widget.spotlight.entry {
                 let current = events.events.last { $0.id == entry.id && !$0.isHidden }
-                SpotlightView(spotlight: widget.spotlight, entry: current ?? entry, isVisible: current != nil)
+                SpotlightView(
+                    spotlight: widget.spotlight,
+                    entry: current ?? entry,
+                    lineLimit: widget.lineLimit(for: entry.category),
+                    isVisible: current != nil
+                )
             }
         }
         .clipShape(shape)

@@ -22,6 +22,7 @@ struct WidgetFeed: View {
             images: images,
             spotlight: widget.spotlight,
             held: held,
+            lineLimit: widget.lineLimit(for: category),
             isFollowing: $isFollowing,
             hasNewer: $hasNewer
         )

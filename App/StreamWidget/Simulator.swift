@@ -55,6 +55,7 @@ final class Simulator {
         .chat("Highlighted message", from: "mossy_dev", details: ChatDetails(isHighlighted: true), "can you show how the window handling works?"),
         .chat(from: "devclub", details: ChatDetails(color: "#0000FF", emotes: [.init(id: "425618", start: 0, end: 2)]), "LUL"),
         .chat("Animated emote", from: "bytewave", details: ChatDetails(emotes: [0, 10, 20].map { .init(id: "emotesv2_dcd06b30a5c24f6eb871e8f5edbd44f7", start: $0, end: $0 + 8) }), "DinoDance DinoDance DinoDance all green"),
+        .chat("Wall of text", from: "mossy_dev", "so I tried the same thing on my own project last week and the list kept redrawing every single row whenever a new message came in. it took me way too long to work out why: the whole stack was laid out again on every frame, even the rows you couldn't see. moving to a collection view fixed most of it, but then the scroll position jumped around whenever something new arrived. did you run into that too, and how did you keep it in place? also, will you share the code when it's done? I'd love to read"),
         .twitch("Follow", .follow, from: "nightowl", "nightowl followed"),
         .twitch("Several follows", .follow, from: "mossy_dev", "mossy_dev and 4 others followed"),
         .twitch("Raid", .raid, from: "devclub", "42 raiders from devclub have joined!"),

@@ -46,6 +46,8 @@ struct SpotlightView: View {
     private static let scales: [CGFloat] = Array(stride(from: 4.5, through: 0.5, by: -0.1))
     let spotlight: Spotlight
     let entry: StreamEvent
+    /// How many lines the message has in its row at most.
+    let lineLimit: Int?
     /// Whether the message is still allowed on stream.
     let isVisible: Bool
     @State private var fit: Fit?
@@ -57,7 +59,14 @@ struct SpotlightView: View {
                 Color.widget.opacity(spotlight.isOpen ? 0.92 : 0)
                 ruler(for: area.size)
                 if let fit {
-                    GrowingMessage(entry: entry, row: spotlight.row, area: area, fit: fit, progress: spotlight.isOpen ? 1 : 0)
+                    GrowingMessage(
+                        entry: entry,
+                        lineLimit: lineLimit,
+                        row: spotlight.row,
+                        area: area,
+                        fit: fit,
+                        progress: spotlight.isOpen ? 1 : 0
+                    )
                         .opacity(spotlight.isOpen || spotlight.row != nil ? 1 : 0)
                 }
             }
@@ -102,6 +111,7 @@ private struct Fit: Equatable {
 /// A message on its way between its row and the whole widget. Its text wraps again at every step.
 private struct GrowingMessage: View, Animatable {
     let entry: StreamEvent
+    let lineLimit: Int?
     let row: CGRect?
     let area: CGRect
     let fit: Fit
@@ -115,7 +125,10 @@ private struct GrowingMessage: View, Animatable {
     var body: some View {
         let end = CGRect(x: area.minX, y: area.midY - fit.height / 2, width: area.width, height: fit.height)
         let start = row ?? end
+        // a message that's cut off in its row shows more lines as it grows
+        let lines = progress < 1 ? lineLimit.map { $0 + Int(progress * 40) } : nil
         WidgetRow(entry: entry)
+            .lineLimit(lines)
             .modifier(WidgetText())
             .environment(\.widgetScale, step(from: row == nil ? fit.scale : 1, to: fit.scale))
             .frame(width: step(from: start.width, to: end.width), alignment: .leading)

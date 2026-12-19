@@ -10,6 +10,8 @@ struct FeedList: NSViewRepresentable {
     let spotlight: Spotlight
     /// A row to keep in place, whatever arrives.
     let held: StreamEvent.ID?
+    /// How many lines a row's text can take, or nothing to show all of it.
+    let lineLimit: Int?
     /// Whether the list stays on its newest row. Scrolling back turns it off, and setting it returns to the newest row.
     @Binding var isFollowing: Bool
     /// Whether there are rows below the ones in view while a row is held.
@@ -27,6 +29,7 @@ struct FeedList: NSViewRepresentable {
         context.coordinator.followingChanged = { isFollowing = $0 }
         context.coordinator.newerChanged = { hasNewer = $0 }
         context.coordinator.held = held
+        context.coordinator.lineLimit = lineLimit
         context.coordinator.show(entries)
         if isFollowing { context.coordinator.jumpToLatest() }
     }
@@ -43,6 +46,9 @@ final class FeedController: NSObject {
             if oldValue != nil, staysOnLatest { slideToLatest() }
             if oldValue == nil { reportNewer() }
         }
+    }
+    var lineLimit: Int? {
+        didSet { if lineLimit != oldValue { lineLimitChanged() } }
     }
     private let images: ChatImages
     private let spotlight: Spotlight
@@ -244,10 +250,17 @@ final class FeedController: NSObject {
     }
 
     private func row(for entry: StreamEvent) -> FeedRow {
-        FeedRow(entry: entry, images: images, spotlight: spotlight) { [weak self] height in
+        FeedRow(entry: entry, images: images, spotlight: spotlight, lineLimit: lineLimit) { [weak self] height in
             // the report arrives during layout, which can't start another one
             Task { self?.heightChanged(height, of: entry.id) }
         }
+    }
+
+    private func lineLimitChanged() {
+        let start = place(in: order)
+        heights.removeAll()
+        for (id, entry) in entries { item(for: id)?.show(row(for: entry)) }
+        relayout(keeping: start)
     }
 
     private func heightChanged(_ height: CGFloat, of id: StreamEvent.ID) {
@@ -265,7 +278,7 @@ final class FeedController: NSObject {
         return source.snapshot().itemIdentifiers.map { id in
             if let height = heights[id] { return height }
             guard let entry = entries[id] else { return 0 }
-            ruler.rootView = FeedRow(entry: entry, images: images, spotlight: spotlight)
+            ruler.rootView = FeedRow(entry: entry, images: images, spotlight: spotlight, lineLimit: lineLimit)
             let height = ruler.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
             heights[id] = height
             return height
@@ -367,6 +380,7 @@ private struct FeedRow: View {
     let entry: StreamEvent
     let images: ChatImages
     let spotlight: Spotlight
+    let lineLimit: Int?
     /// Called when the row needs a different height. Without it, the row only takes the space it needs.
     var heightChanged: ((CGFloat) -> Void)?
 
@@ -374,6 +388,7 @@ private struct FeedRow: View {
         let row = WidgetRow(entry: entry)
             // a reused row would otherwise keep the last entry's state
             .id(entry.id)
+            .lineLimit(lineLimit)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .modifier(WidgetText())

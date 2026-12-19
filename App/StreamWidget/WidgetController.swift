@@ -11,6 +11,7 @@ final class WidgetController {
     private static let opacityKey = "WidgetOpacity"
     private static let radiusKey = "WidgetCornerRadius"
     private static let showsCommunityKey = "WidgetShowsCommunity"
+    private static let communityLineLimitKey = "WidgetCommunityLineLimit"
     var opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 0.88 {
         didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) }
     }
@@ -25,6 +26,10 @@ final class WidgetController {
     }
     var showsCommunity = UserDefaults.standard.object(forKey: showsCommunityKey) as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsCommunity, forKey: Self.showsCommunityKey) }
+    }
+    /// How many lines a community message can take, or nothing to show all of it.
+    var communityLineLimit = UserDefaults.standard.object(forKey: communityLineLimitKey) as? Int {
+        didSet { UserDefaults.standard.set(communityLineLimit, forKey: Self.communityLineLimitKey) }
     }
     /// The panes to show, in order.
     var categories: [StreamEvent.Category] { showsCommunity ? [.project, .community] : [.project] }
@@ -41,6 +46,10 @@ final class WidgetController {
     init(events: EventManager, images: ChatImages) {
         self.events = events
         self.images = images
+    }
+
+    func lineLimit(for category: StreamEvent.Category) -> Int? {
+        category == .community ? communityLineLimit : nil
     }
 
     func show() {

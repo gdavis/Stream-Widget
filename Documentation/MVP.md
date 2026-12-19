@@ -27,7 +27,7 @@ Independent chronological chat widget with usernames, colors, badges, emotes and
 This replaces the single mixed log and the separate chat widget described above: one widget with two independent feeds, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow.
 
 - **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
-- **Community:** live chat, subs, gifted subs, raids, cheers, and eventually follows and donations. It can be hidden in Settings.
+- **Community:** live chat, subs, gifted subs, raids, cheers, and eventually follows and donations. It can be hidden in Settings. Messages show in full, like in Twitch chat, unless Settings limits them to between 1 and 10 lines.
 
 Every event has a category, `project` or `community`, named for what it's about rather than how long it lasts. The app sets it from the event's source. Agents send only a type of work (`feature`, `bug`, `refactor`, `design`, `test`, `docs`, `performance` or `setup`), so they can't post something that looks like it came from a viewer.
 
@@ -38,7 +38,7 @@ Stretch goals:
 Still to decide: where donations come from, since donation monitoring is currently deferred.
 
 ### Highlight a message
-Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It wraps again as it grows, starting from the same line breaks as its row. Clicking again shrinks it back into its row.
+Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It wraps again as it grows, starting from the same line breaks as its row. It always shows the whole message, even with a line limit. Clicking again shrinks it back into its row.
 
 - Its pane holds still while the message is open. New messages still arrive, and its **Jump to Latest** button appears behind the open message once there are rows below the view. A pane that was on its latest message catches up when the message closes.
 - A message that's removed, on Twitch or in the Dashboard, leaves the widget at once.
