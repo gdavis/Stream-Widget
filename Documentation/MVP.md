@@ -23,27 +23,19 @@ A terminal-inspired chronological feed mixing agent tasks, progress, completion,
 ### Twitch chat
 Independent chronological chat widget with usernames, colors, badges, emotes and message text. Support message deletion, moderation synchronization and configurable density. Keep chat separate from agent-facing context.
 
-### Planned: project and Twitch panes
-Not built yet. This replaces the single mixed log and the separate chat widget described above: one widget with two independent feeds, so fast-moving chat never pushes project work out of view.
+### Project and community panes
+This replaces the single mixed log and the separate chat widget described above: one widget with two independent feeds, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow.
 
-- **Project pane (left column):** a high-level log of what the streamer is working on. Each entry has an icon for its type of work, following the Gitmoji scheme used for commits, and a short description. Starting a bug conversation with an agent adds a bug entry describing the bug; starting a feature adds a feature entry naming it. Entries are persistent and stay visible much longer than Twitch activity.
-- **Twitch pane:** live chat, follows, subscriptions, donations and other Twitch events. It moves quickly, and older entries scroll away.
+- **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
+- **Community:** live chat, follows, subscriptions, raids, cheers and eventually donations. Until Twitch is connected, only the simulator fills it. It can be hidden in Settings.
 
-Every event has a category, and the app decides which pane shows each category:
+Every event has a category, `project` or `community`, named for what it's about rather than how long it lasts. The app sets it from the event's source. Agents send only a type of work (`feature`, `bug`, `refactor`, `design`, `test`, `docs`, `performance` or `setup`), so they can't post something that looks like it came from a viewer.
 
-- **System:** lasting project messages, shown in the project pane.
-- **Ephemeral:** short-lived activity such as chat and Twitch events, shown in the Twitch pane.
+Stretch goals:
+- More categories, such as `activity` for small progress updates. Agents would then choose the category, but never a pane, so the layout can change without changing the agents.
+- Let the streamer assign categories to panes, and set how long each pane keeps its messages.
 
-Agents choose the category when they publish through MCP, along with the type of work. They name a category, never a pane, so the layout can change without changing the agents. Build the split before or together with the Twitch integration.
-
-Stretch goal: add more panes and categories, and let the streamer assign categories to panes.
-
-Still to decide:
-- Final category names, and which one applies when an agent doesn't choose.
-- Which types of work to include, and their icons.
-- Where the source icons and colors (me, Claude, Codex) go once the icon shows the type of work.
-- Whether build and Git events belong in the project pane.
-- Where donations come from, since donation monitoring is currently deferred.
+Still to decide: where donations come from, since donation monitoring is currently deferred.
 
 ### Window behavior
 Each widget has a stable capture title, borderless presentation, independent resizing, remembered dimensions and position, configurable background and optional always-on-top behavior. Use adaptive SwiftUI layouts to vary visible row count, typography and metadata based on available space. Share rendering components with native previews. Explore designs using Sketch MCP once configured.
@@ -70,7 +62,7 @@ Expose a local authenticated MCP endpoint (proposed `/mcp`) to Codex, Claude Cod
 | `update_task` | Update progress or publish a meaningful milestone |
 | `complete_task` | Report completion |
 | `fail_task` | Report failure or blocker |
-| `log_event` | Publish a concise development event |
+| `log_event` | Publish a concise development event, with an optional type of work |
 | `get_session` | Read public session context |
 
 Identify agents, validate inputs and enforce message length limits. Agents report concise stream-safe summaries, not private conversations, secrets, file contents or raw commands. Configure reporting conventions in AGENTS.md and CLAUDE.md; MCP alone does not guarantee tool invocation. Investigate lifecycle hooks for reliable start/stop reporting where supported. Do not expose Twitch chat to agents by default. Validate SDK transport compatibility with Vapor and the actual agent clients.
@@ -98,6 +90,7 @@ Show session state and elapsed time, Vapor/MCP/Twitch connection status, connect
 7. Twitch: reuse client code where practical, OAuth, chat, community events and moderation synchronization.
 8. Development integrations: manual events first; Git and Xcode build signals where reliable, without delaying core MVP.
 9. Integration and polish: lifecycle, reconnects, session history, capture recovery, performance and privacy testing.
+10. Installation, once every feature is done: a signed copy in Applications, agent configs that point to it, a Set Up OBS button and setup docs.
 
 ## MVP acceptance criteria
 - A single macOS app can start a session, expose MCP and connect to Twitch without separate local processes.
@@ -119,6 +112,14 @@ Let the streamer click a message row in the widget to highlight it, so viewers c
 - **Jump to Latest** also clears the highlight.
 - Applies to session log rows and, once it exists, the chat widget.
 - Clicking inside the widget currently starts a window drag, so the widget must tell a click from a drag.
+
+### Search history
+
+Add a search bar to History so past messages can be found by their content.
+
+- Search every saved session at once, including the running one.
+- Show each match with its session and time. Choosing a match opens that session at the message.
+- Consider filters for sender, type of work and pane, which are already saved with each message.
 
 ## Open questions
 Native OBS capture behavior; reusable Twitch-tvOS components; exact Twitch authorization scopes; Swift MCP/Vapor transport integration; target macOS version and final widget visual design. No local repository files have been inspected or modified as part of drafting this specification.

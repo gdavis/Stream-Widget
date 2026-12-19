@@ -10,8 +10,8 @@ public final class HistoryStore: EventStore {
     @ObservationIgnored private let container: NSPersistentContainer
     private var context: NSManagedObjectContext { container.viewContext }
 
-    private static let model = Bundle.module.url(forResource: "History", withExtension: "momd")
-        .flatMap(NSManagedObjectModel.init(contentsOf:))
+    static let modelURL = Bundle.module.url(forResource: "History", withExtension: "momd")
+    private static let model = modelURL.flatMap(NSManagedObjectModel.init(contentsOf:))
 
     public init(url: URL) throws {
         guard let model = Self.model else { throw CocoaError(.fileNoSuchFile) }

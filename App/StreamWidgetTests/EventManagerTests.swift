@@ -125,4 +125,20 @@ struct EventManagerTests {
         #expect(manager.session == nil)
         #expect(manager.events.isEmpty)
     }
+
+    @Test func busyChatDoesNotPushOutProjectWork() throws {
+        manager.startSession()
+        let work = try manager.add("Fixing the restore button", source: .manual, work: .bug)
+        for index in 1...250 { try manager.add("\(index)", source: .twitch, author: "viewer", kind: .chat) }
+        #expect(manager.feed.first == work)
+        #expect(manager.feed.filter { $0.category == .community }.map(\.message) == (51...250).map(String.init))
+    }
+
+    @Test func onlyTwitchEventsAreCommunity() throws {
+        manager.startSession()
+        for source in [StreamEvent.Source.agent, .manual, .build, .git] {
+            #expect(try manager.add("Work", source: source).category == .project)
+        }
+        #expect(try manager.add("Hi", source: .twitch, kind: .chat).category == .community)
+    }
 }

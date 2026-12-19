@@ -19,15 +19,18 @@ struct SimulatorPage: View {
             }
             Group {
                 Section("Steady Stream") {
-                    Picker("Send a sample every", selection: $simulator.interval) {
+                    Picker("Send a community message every", selection: $simulator.interval) {
                         ForEach([1, 2, 5, 10], id: \.self) { Text(Duration.seconds($0), format: .units(allowed: [.seconds], width: .wide)) }
                     }
-                    LabeledContent("Mix of every source") {
+                    LabeledContent {
                         if simulator.isStreaming {
                             Button("Stop", systemImage: "pause.fill") { simulator.stopStreaming() }
                         } else {
                             Button("Start", systemImage: "play.fill") { simulator.startStreaming() }
                         }
+                    } label: {
+                        Text("Fast chat beside slower project work")
+                        Text("One project message for every \(Simulator.chatPerMilestone) community messages.")
                     }
                 }
                 Section("One at a Time") {

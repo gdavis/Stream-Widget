@@ -1,6 +1,7 @@
+import CoreData
 import Foundation
 import StreamEvents
-import StreamHistory
+@testable import StreamHistory
 import Testing
 
 @MainActor
@@ -27,7 +28,7 @@ final class HistoryStoreTests {
         manager.startSession()
         let id = try #require(manager.session?.id)
         let task = try manager.add("Building", source: .build, author: "claude", kind: .task, status: .active)
-        try manager.add("Back in five", source: .manual)
+        try manager.add("Fixing the restore button", source: .manual, work: .bug)
         try manager.update(task.id, message: "Built", status: .completed)
         manager.endSession()
 
@@ -35,6 +36,30 @@ final class HistoryStoreTests {
         #expect(store.pastSessions.map(\.id) == [id])
         #expect(try store.events(in: id) == manager.events)
         #expect(manager.storageError == nil)
+    }
+
+    @Test func historyFromTheFirstVersionStillOpens() throws {
+        let models = try #require(HistoryStore.modelURL)
+        let model = try #require(NSManagedObjectModel(contentsOf: models.appending(path: "History.mom")))
+        let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = try coordinator.addPersistentStore(type: .sqlite, at: folder.appending(path: "History.sqlite"))
+        let context = NSManagedObjectContext(.mainQueue)
+        context.persistentStoreCoordinator = coordinator
+        let id = UUID()
+        let session = NSEntityDescription.insertNewObject(forEntityName: "SessionRecord", into: context)
+        session.setValuesForKeys(["id": id, "startedAt": Date.now, "endedAt": Date.now])
+        for source in ["agent", "twitch"] {
+            let event = NSEntityDescription.insertNewObject(forEntityName: "EventRecord", into: context)
+            event.setValuesForKeys(["id": UUID(), "timestamp": Date.now, "source": source, "kind": "milestone", "message": source, "session": session])
+        }
+        try context.save()
+        try coordinator.remove(file)
+
+        let events = try open().events(in: id)
+        #expect(events.map(\.message) == ["agent", "twitch"])
+        #expect(events.map(\.category) == [.project, .community])
+        #expect(events.map(\.work) == [nil, nil])
     }
 
     @Test func testsAreNeverSaved() throws {

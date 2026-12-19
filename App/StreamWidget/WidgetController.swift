@@ -10,6 +10,7 @@ final class WidgetController {
     private static let alwaysOnTopKey = "WidgetAlwaysOnTop"
     private static let opacityKey = "WidgetOpacity"
     private static let radiusKey = "WidgetCornerRadius"
+    private static let showsCommunityKey = "WidgetShowsCommunity"
     var opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 0.88 {
         didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) }
     }
@@ -22,10 +23,15 @@ final class WidgetController {
             window?.level = level
         }
     }
+    var showsCommunity = UserDefaults.standard.object(forKey: showsCommunityKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsCommunity, forKey: Self.showsCommunityKey) }
+    }
+    /// The panes to show, in order.
+    var categories: [StreamEvent.Category] { showsCommunity ? [.project, .community] : [.project] }
     private(set) var visible = false
-    /// The clickable area inside the widget, in top-left window coordinates. Dragging starts anywhere else.
-    @ObservationIgnored var buttonFrame: CGRect? {
-        didSet { window?.buttonFrame = buttonFrame }
+    /// The clickable areas inside the widget, in top-left window coordinates. Dragging starts anywhere else.
+    @ObservationIgnored var buttonFrames: [StreamEvent.Category: CGRect] = [:] {
+        didSet { window?.buttonFrames = Array(buttonFrames.values) }
     }
     @ObservationIgnored private let events: EventManager
     @ObservationIgnored private var window: WidgetWindow?
@@ -58,7 +64,7 @@ final class WidgetController {
 
     private func makeWindow() -> WidgetWindow {
         let panel = WidgetWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 560, height: 312),
+            contentRect: NSRect(x: 0, y: 0, width: 760, height: 360),
             styleMask: [.borderless, .resizable],
             backing: .buffered,
             defer: false
@@ -75,7 +81,7 @@ final class WidgetController {
         host.sizingOptions = [.minSize]
         panel.contentView = host
         if let screen = NSScreen.main?.visibleFrame {
-            panel.setFrameTopLeftPoint(.init(x: screen.maxX - 608, y: screen.midY + 156))
+            panel.setFrameTopLeftPoint(.init(x: screen.maxX - 808, y: screen.midY + 180))
         }
         panel.setFrameAutosaveName("SessionLog")
         return panel
@@ -90,7 +96,7 @@ final class WidgetController {
 final class WidgetWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
-    var buttonFrame: CGRect?
+    var buttonFrames: [CGRect] = []
     private var dragOffset: NSPoint?
 
     override func sendEvent(_ event: NSEvent) {
@@ -100,7 +106,7 @@ final class WidgetWindow: NSWindow {
             makeKeyAndOrderFront(nil)
             let interior = NSRect(origin: .zero, size: frame.size).insetBy(dx: 6, dy: 6)
             let point = CGPoint(x: event.locationInWindow.x, y: frame.height - event.locationInWindow.y)
-            if interior.contains(event.locationInWindow), buttonFrame?.contains(point) != true {
+            if interior.contains(event.locationInWindow), !buttonFrames.contains(where: { $0.contains(point) }) {
                 dragOffset = event.locationInWindow
                 return
             }

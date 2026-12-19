@@ -14,9 +14,16 @@ public final class EventManager {
     public private(set) var session: StreamSession?
     /// Every event in the current or most recent session, including hidden ones.
     public private(set) var events: [StreamEvent] = [] {
-        didSet { feed = Array(events.filter { !$0.isHidden }.suffix(Self.feedLimit)) }
+        didSet {
+            var counts: [StreamEvent.Category: Int] = [:]
+            feed = events.reversed().filter { event in
+                guard !event.isHidden else { return false }
+                counts[event.category, default: 0] += 1
+                return counts[event.category, default: 0] <= Self.feedLimit
+            }.reversed()
+        }
     }
-    /// The newest visible events, as shown on stream.
+    /// The newest visible events, as shown on stream. Each category has its own limit, so a busy one can't push out another.
     public private(set) var feed: [StreamEvent] = []
     /// Why part of the current or most recent session couldn’t be saved. Publishing continues regardless.
     public private(set) var storageError: String?
@@ -53,9 +60,9 @@ public final class EventManager {
     }
 
     /// Adds an agent's milestone. Agents can't publish into a test.
-    public func publish(_ message: String, from agent: String) throws -> StreamEvent {
+    public func publish(_ message: String, work: StreamEvent.Work? = nil, from agent: String) throws -> StreamEvent {
         guard isLive else { throw EventError.noSession }
-        return try add(message, source: .agent, author: agent)
+        return try add(message, source: .agent, author: agent, work: work)
     }
 
     @discardableResult
@@ -64,11 +71,12 @@ public final class EventManager {
         source: StreamEvent.Source,
         author: String? = nil,
         kind: StreamEvent.Kind = .milestone,
+        work: StreamEvent.Work? = nil,
         status: StreamEvent.Status? = nil
     ) throws -> StreamEvent {
         guard let session else { throw EventError.noSession }
         let event = StreamEvent(
-            sessionID: session.id, source: source, author: author, kind: kind, message: message, status: status
+            sessionID: session.id, source: source, author: author, kind: kind, work: work, message: message, status: status
         )
         events.append(event)
         persist { try $0.save([event]) }

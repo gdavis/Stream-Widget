@@ -5,36 +5,43 @@ import StreamEvents
 @MainActor
 @Observable
 final class Simulator {
-    struct Sample {
+    private struct Sample {
+        let style: EventStyle
         let source: StreamEvent.Source
         var author: String?
         var kind = StreamEvent.Kind.milestone
+        var work: StreamEvent.Work?
         let message: String
-        var style: EventStyle { EventStyle(source: source, author: author) }
     }
 
-    static let senders: [EventStyle] = [.me, .claude, .codex, .twitch, .build, .git]
+    static let senders: [EventStyle] = [.me, .claude, .codex, .build, .git, .chat, .twitch]
+    static let chatPerMilestone = 4
     private static let samples = [
-        Sample(source: .git, message: "Checked out feature/session-log"),
-        Sample(source: .agent, author: "claude", message: "Started on the compact layout"),
-        Sample(source: .build, message: "Build succeeded in 3.2s"),
-        Sample(source: .twitch, author: "pixelpilot", kind: .follow, message: "pixelpilot followed"),
-        Sample(source: .agent, author: "codex", message: "Found why the timestamps were drifting"),
-        Sample(source: .manual, message: "Taking five, back soon"),
-        Sample(source: .agent, author: "claude", message: "Finished the compact layout, and it now adapts to narrow windows without cutting off longer messages"),
-        Sample(source: .twitch, author: "devclub", kind: .raid, message: "devclub raided with 42 viewers"),
-        Sample(source: .build, message: "12 tests passed"),
-        Sample(source: .agent, author: "codex", message: "Updated timestamp formatting"),
-        Sample(source: .git, message: "Committed the new session log"),
-        Sample(source: .twitch, author: "bytewave", kind: .subscription, message: "bytewave subscribed for 6 months"),
-        Sample(source: .manual, message: "Next up: the settings page")
+        Sample(style: .claude, source: .agent, author: "claude", work: .feature, message: "Building the two-pane widget layout"),
+        Sample(style: .git, source: .git, message: "Checked out feature/session-log"),
+        Sample(style: .codex, source: .agent, author: "codex", work: .bug, message: "Fixing timestamps that drift after midnight"),
+        Sample(style: .me, source: .manual, message: "Taking five, back soon"),
+        Sample(style: .build, source: .build, message: "Build succeeded in 3.2s"),
+        Sample(style: .claude, source: .agent, author: "claude", work: .test, message: "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
+        Sample(style: .codex, source: .agent, author: "codex", work: .refactor, message: "Simplifying how messages are stored"),
+        Sample(style: .me, source: .manual, work: .design, message: "Next up: the settings page"),
+        Sample(style: .git, source: .git, message: "Committed the new session log"),
+        Sample(style: .chat, source: .twitch, author: "pixelpilot", kind: .chat, message: "hey, just got here! what are we building?"),
+        Sample(style: .chat, source: .twitch, author: "bytewave", kind: .chat, message: "that layout looks so clean"),
+        Sample(style: .twitch, source: .twitch, author: "pixelpilot", kind: .follow, message: "pixelpilot followed"),
+        Sample(style: .chat, source: .twitch, author: "mossy_dev", kind: .chat, message: "is this SwiftUI or AppKit? I tried something similar last year and gave up on the window handling"),
+        Sample(style: .chat, source: .twitch, author: "devclub", kind: .chat, message: "lol"),
+        Sample(style: .twitch, source: .twitch, author: "devclub", kind: .raid, message: "devclub raided with 42 viewers"),
+        Sample(style: .chat, source: .twitch, author: "nightowl", kind: .chat, message: "raid hype!!"),
+        Sample(style: .chat, source: .twitch, author: "bytewave", kind: .chat, message: "tests passing on the first try, suspicious"),
+        Sample(style: .twitch, source: .twitch, author: "bytewave", kind: .subscription, message: "bytewave subscribed for 6 months")
     ]
 
     var interval = 2
     private(set) var isStreaming = false
     @ObservationIgnored private let events: EventManager
     @ObservationIgnored private let widget: WidgetController
-    @ObservationIgnored private var position = 0
+    @ObservationIgnored private var queue = samples
     @ObservationIgnored private var task: Task<Void, Never>?
 
     init(events: EventManager, widget: WidgetController) {
@@ -42,25 +49,19 @@ final class Simulator {
         self.widget = widget
     }
 
-    func send(from sender: EventStyle? = nil) {
-        guard !events.isLive else { return }
-        if events.session == nil {
-            events.startSession(isSimulated: true)
-            widget.show()
-        }
-        let upcoming = (0..<Self.samples.count).map { (position + $0) % Self.samples.count }
-        guard let index = upcoming.first(where: { sender == nil || Self.samples[$0].style == sender }) else { return }
-        position = index + 1
-        let sample = Self.samples[index]
-        _ = try? events.add(sample.message, source: sample.source, author: sample.author, kind: sample.kind)
+    func send(from sender: EventStyle) {
+        send { $0.style == sender }
     }
 
     func startStreaming() {
         guard task == nil, !events.isLive else { return }
         isStreaming = true
         task = Task { [weak self] in
+            var count = 0
             while !Task.isCancelled, let interval = self?.interval {
-                self?.send()
+                if count.isMultiple(of: Self.chatPerMilestone) { self?.send { $0.source != .twitch } }
+                self?.send { $0.source == .twitch }
+                count += 1
                 try? await Task.sleep(for: .seconds(interval))
             }
         }
@@ -70,5 +71,16 @@ final class Simulator {
         task?.cancel()
         task = nil
         isStreaming = false
+    }
+
+    private func send(where matches: (Sample) -> Bool) {
+        guard !events.isLive, let index = queue.firstIndex(where: matches) else { return }
+        if events.session == nil {
+            events.startSession(isSimulated: true)
+            widget.show()
+        }
+        let sample = queue.remove(at: index)
+        queue.append(sample)
+        _ = try? events.add(sample.message, source: sample.source, author: sample.author, kind: sample.kind, work: sample.work)
     }
 }

@@ -10,16 +10,16 @@ struct MilestonePanel: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack {
-                Label("Milestones", systemImage: "text.justify.leading")
+                Label("Messages", systemImage: "text.justify.leading")
                     .font(.headline)
                 Spacer()
                 Button(selected.count > 1 ? "Remove \(selected.count)" : "Remove", systemImage: "xmark") { remove(selected) }
                     .disabled(selected.isEmpty)
-                    .help("Remove the selected milestones from the widget")
+                    .help("Remove the selected messages from the widget")
                 Button("Clear All", systemImage: "trash", role: .destructive) { events.clearFeed() }
                     .foregroundStyle(.red)
                     .disabled(events.feed.isEmpty)
-                    .help("Remove every milestone from the widget")
+                    .help("Remove every message from both panes of the widget")
             }
             if let error = events.storageError {
                 Text("Some of this session isn’t saved to history. \(error)")
@@ -38,7 +38,7 @@ struct MilestonePanel: View {
                 .onDeleteCommand { remove(selected) }
                 .overlay {
                     if events.feed.isEmpty {
-                        ContentUnavailableView("No milestones yet", systemImage: "terminal",
+                        ContentUnavailableView("No messages yet", systemImage: "terminal",
                             description: Text("Add your own above, or let approved agents publish during a session."))
                     }
                 }

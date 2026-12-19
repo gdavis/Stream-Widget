@@ -20,8 +20,17 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         case agent, manual, build, git, twitch
     }
 
+    /// What an event is about, which decides where it's shown.
+    public enum Category: String, Sendable, CaseIterable {
+        case project, community
+    }
+
+    public enum Work: String, Sendable, CaseIterable {
+        case feature, bug, refactor, design, test, docs, performance, setup
+    }
+
     public enum Kind: String, Sendable {
-        case milestone, task, follow, subscription, giftedSubscription, raid, cheer
+        case milestone, task, chat, follow, subscription, giftedSubscription, raid, cheer
     }
 
     public enum Status: String, Sendable {
@@ -35,6 +44,8 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
     /// The name shown for whoever caused the event, such as an approved agent or a Twitch user.
     public let author: String?
     public let kind: Kind
+    public let category: Category
+    public let work: Work?
     public internal(set) var message: String
     public internal(set) var status: Status?
     public internal(set) var isHidden: Bool
@@ -46,6 +57,8 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         source: Source,
         author: String? = nil,
         kind: Kind = .milestone,
+        category: Category? = nil,
+        work: Work? = nil,
         message: String,
         status: Status? = nil,
         isHidden: Bool = false
@@ -56,6 +69,8 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         self.source = source
         self.author = author
         self.kind = kind
+        self.category = category ?? (source == .twitch ? .community : .project)
+        self.work = work
         self.message = message
         self.status = status
         self.isHidden = isHidden

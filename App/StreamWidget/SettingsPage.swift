@@ -11,6 +11,7 @@ struct SettingsPage: View {
         Form {
             Section("Widget") {
                 Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
+                Toggle("Show the community pane", isOn: $widget.showsCommunity)
                 LabeledContent("Background opacity") {
                     Slider(value: $widget.opacity, in: 0...1).accessibilityLabel("Background opacity")
                     Text(widget.opacity, format: .percent.precision(.fractionLength(0)))

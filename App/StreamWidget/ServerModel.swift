@@ -37,8 +37,8 @@ final class ServerModel {
                 if self?.state != .failed { self?.state = .stopped }
             }
             do {
-                try await StreamServer.run(access: approvals.access) { message, client in
-                    try events.publish(message, from: client.name)
+                try await StreamServer.run(access: approvals.access) { message, work, client in
+                    try events.publish(message, work: work, from: client.name)
                 } report: { [weak self] event in
                     self?.handle(event)
                 }

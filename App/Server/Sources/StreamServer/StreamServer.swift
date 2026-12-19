@@ -11,7 +11,7 @@ public enum ServerEvent: Sendable {
 }
 
 public typealias Reporter = @MainActor @Sendable (ServerEvent) -> Void
-public typealias Publisher = @MainActor @Sendable (_ message: String, _ client: ClientIdentity) throws -> StreamEvent
+public typealias Publisher = @MainActor @Sendable (_ message: String, _ work: StreamEvent.Work?, _ client: ClientIdentity) throws -> StreamEvent
 
 public enum StreamServer {
     public static let port = 8787
