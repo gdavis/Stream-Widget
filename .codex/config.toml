@@ -1,0 +1,3 @@
+[mcp_servers.stream_widget]
+url = "http://127.0.0.1:8787/mcp"
+http_headers_helper = "$HOME/Library/Developer/Xcode/DerivedData/VaporMCP-bukmpcvxlwgzfsbfmessvsjlozco/Build/Products/Debug/VaporMCP.app/Contents/MacOS/VaporMCP --mcp-headers"

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "stream_widget": {
+      "type": "http",
+      "url": "http://127.0.0.1:8787/mcp",
+      "headersHelper": "$HOME/Library/Developer/Xcode/DerivedData/VaporMCP-bukmpcvxlwgzfsbfmessvsjlozco/Build/Products/Debug/VaporMCP.app/Contents/MacOS/VaporMCP --mcp-headers"
+    }
+  }
+}
