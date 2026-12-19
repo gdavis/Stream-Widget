@@ -3,29 +3,40 @@ import SwiftUI
 
 /// The frames of an animated emote, which play in a loop.
 struct EmoteAnimation {
-    private let frames: [Image]
+    private let frames: [CGImage]
     /// When each frame ends, in seconds from the start of the loop.
     private let ends: [TimeInterval]
+    private let duration: TimeInterval
 
     /// Fails for pictures with a single frame.
     init?(data: Data) {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        var frames: [Image] = []
+        var frames: [CGImage] = []
         var ends: [TimeInterval] = []
         for index in 0..<CGImageSourceGetCount(source) {
             guard let frame = CGImageSourceCreateImageAtIndex(source, index, nil) else { continue }
-            frames.append(Image(decorative: frame, scale: 1))
+            frames.append(frame)
             ends.append((ends.last ?? 0) + Self.duration(of: index, in: source))
         }
-        guard frames.count > 1 else { return nil }
+        guard frames.count > 1, let duration = ends.last else { return nil }
         self.frames = frames
         self.ends = ends
+        self.duration = duration
     }
 
-    /// The frame to show at a moment. Every copy of an emote shows the same one.
-    func frame(at date: Date) -> Image {
-        let position = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: ends[ends.count - 1])
-        return frames[ends.firstIndex { position < $0 } ?? 0]
+    @MainActor
+    func play(in layer: CALayer) {
+        let playback = CAKeyframeAnimation(keyPath: #keyPath(CALayer.contents))
+        playback.values = frames
+        playback.keyTimes = ([0] + ends).map { NSNumber(value: $0 / duration) }
+        playback.calculationMode = .discrete
+        playback.duration = duration
+        playback.repeatCount = .infinity
+        playback.isRemovedOnCompletion = false
+        // a shared start keeps copies of an emote in step, and zero would mean the moment each one is added
+        playback.beginTime = 0.0001
+        layer.contents = frames.first
+        layer.add(playback, forKey: playback.keyPath)
     }
 
     private static func duration(of index: Int, in source: CGImageSource) -> TimeInterval {
@@ -37,37 +48,59 @@ struct EmoteAnimation {
     }
 }
 
-/// Marks an emote in a message, so its current frame can be drawn in its place.
+/// Marks an emote in a message, so its animation can be placed over it.
 struct EmoteAttribute: TextAttribute {
     let url: URL
 }
 
-/// Plays the animated emotes in a message while it's on screen.
+/// Plays the animated emotes in a message, over the gaps left for them in its text.
 struct AnimatedMessage: View {
+    private struct Spot {
+        let url: URL
+        let animation: EmoteAnimation
+        let frame: CGRect
+    }
+
     let text: Text
     let animations: [URL: EmoteAnimation]
-    @State private var isVisible = true
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: !isVisible)) { timeline in
-            text.textRenderer(EmoteRenderer(animations: animations, date: timeline.date))
+        text.overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+            GeometryReader { geometry in
+                ForEach(Array(spots(in: layouts, geometry).enumerated()), id: \.offset) { _, spot in
+                    EmotePlayer(animation: spot.animation)
+                        .id(spot.url)
+                        .frame(width: spot.frame.width, height: spot.frame.height)
+                        .position(x: spot.frame.midX, y: spot.frame.midY)
+                }
+            }
+            .allowsHitTesting(false)
         }
-        .onScrollVisibilityChange(threshold: 0.01) { isVisible = $0 }
     }
-}
 
-/// Draws a message with each emote at its current frame. The text keeps its layout between frames.
-private struct EmoteRenderer: TextRenderer {
-    let animations: [URL: EmoteAnimation]
-    let date: Date
-
-    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        for run in layout.joined() {
-            if let url = run[EmoteAttribute.self]?.url, let animation = animations[url] {
-                context.draw(animation.frame(at: date), in: run.typographicBounds.rect)
-            } else {
-                context.draw(run)
+    private func spots(in layouts: Text.LayoutKey.Value, _ geometry: GeometryProxy) -> [Spot] {
+        layouts.flatMap { layout in
+            let origin = geometry[layout.origin]
+            return layout.layout.joined().compactMap { run -> Spot? in
+                guard let url = run[EmoteAttribute.self]?.url, let animation = animations[url] else { return nil }
+                return Spot(url: url, animation: animation, frame: run.typographicBounds.rect.offsetBy(dx: origin.x, dy: origin.y))
             }
         }
     }
+}
+
+/// Hands an emote's frames to macOS, which plays them without the app redrawing anything.
+private struct EmotePlayer: NSViewRepresentable {
+    let animation: EmoteAnimation
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        let layer = CALayer()
+        view.layer = layer
+        view.wantsLayer = true
+        animation.play(in: layer)
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {}
 }

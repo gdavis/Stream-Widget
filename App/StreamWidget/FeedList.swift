@@ -1,0 +1,340 @@
+import AppKit
+import StreamEvents
+import SwiftUI
+
+/// A scrolling list of widget rows that only draws the ones in view.
+struct FeedList: NSViewRepresentable {
+    let entries: [StreamEvent]
+    let spacing: CGFloat
+    let images: ChatImages
+    /// Whether the list stays on its newest row. Scrolling back turns it off, and setting it returns to the newest row.
+    @Binding var isFollowing: Bool
+
+    func makeCoordinator() -> FeedController {
+        FeedController(spacing: spacing, images: images)
+    }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        context.coordinator.scrollView
+    }
+
+    func updateNSView(_ view: NSScrollView, context: Context) {
+        context.coordinator.followingChanged = { isFollowing = $0 }
+        context.coordinator.show(entries)
+        if isFollowing { context.coordinator.jumpToLatest() }
+    }
+}
+
+@MainActor
+final class FeedController: NSObject {
+    private static let slide: TimeInterval = 0.22
+    let scrollView: NSScrollView = FeedScrollView()
+    var followingChanged: (Bool) -> Void = { _ in }
+    private let images: ChatImages
+    private let layout: FeedLayout
+    private let list = FeedCollectionView()
+    private lazy var source = makeSource()
+    private lazy var ruler = NSHostingController(rootView: FeedRow?.none)
+    private var entries: [StreamEvent.ID: StreamEvent] = [:]
+    private var order: [StreamEvent.ID] = []
+    private var heights: [StreamEvent.ID: CGFloat] = [:]
+    private var measuredWidth: CGFloat = 0
+    private var isFollowing = true
+
+    private var clip: NSClipView { scrollView.contentView }
+    private var bottom: CGFloat { max(0, list.frame.height - clip.bounds.height) }
+
+    init(spacing: CGFloat, images: ChatImages) {
+        self.images = images
+        layout = FeedLayout(spacing: spacing)
+        super.init()
+        layout.rowHeights = { [weak self] in self?.rowHeights(for: $0) ?? [] }
+        list.collectionViewLayout = layout
+        list.backgroundColors = [.clear]
+        list.register(FeedItem.self, forItemWithIdentifier: FeedItem.identifier)
+        scrollView.documentView = list
+        scrollView.drawsBackground = false
+        scrollView.clipsToBounds = true
+        scrollView.automaticallyAdjustsContentInsets = false
+        clip.postsFrameChangedNotifications = true
+        list.postsFrameChangedNotifications = true
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(userScrolled), name: NSScrollView.didLiveScrollNotification, object: scrollView)
+        center.addObserver(self, selector: #selector(userScrolled), name: NSScrollView.didEndLiveScrollNotification, object: scrollView)
+        center.addObserver(self, selector: #selector(sizeChanged), name: NSView.frameDidChangeNotification, object: list)
+        center.addObserver(self, selector: #selector(sizeChanged), name: NSView.frameDidChangeNotification, object: clip)
+    }
+
+    func show(_ new: [StreamEvent]) {
+        let changed = new.filter { entries[$0.id].map { [new = $0] old in old != new } ?? false }
+        let ids = new.map(\.id)
+        guard ids != order || !changed.isEmpty else { return }
+        let added = order.isEmpty ? [] : ids.filter { entries[$0] == nil }
+        entries = Dictionary(uniqueKeysWithValues: new.map { ($0.id, $0) })
+        order = ids
+        heights = heights.filter { entries[$0.key] != nil }
+        for entry in changed {
+            heights[entry.id] = nil
+            item(for: entry.id)?.show(row(for: entry))
+        }
+
+        var snapshot = NSDiffableDataSourceSnapshot<Int, StreamEvent.ID>()
+        snapshot.appendSections([0])
+        snapshot.appendItems(ids)
+        let start = place(in: ids)
+        source.apply(snapshot, animatingDifferences: false)
+        relayout(keeping: start)
+        if isFollowing, ids.last.map(added.contains) ?? false {
+            slide(from: start)
+            for id in added { fadeIn(id) }
+        }
+    }
+
+    func jumpToLatest() {
+        guard !isFollowing else { return }
+        isFollowing = true
+        let start = place(in: order)
+        scroll(to: bottom)
+        slide(from: start)
+    }
+
+    /// Where a visible row sits in the view.
+    private struct Place {
+        let id: StreamEvent.ID
+        let offset: CGFloat
+    }
+
+    /// The first row in view that's also in `ids`.
+    private func place(in ids: [StreamEvent.ID]) -> Place? {
+        let kept = Set(ids)
+        return layout.layoutAttributesForElements(in: clip.bounds).lazy.compactMap { [source, clip] row in
+            guard let path = row.indexPath, let id = source.itemIdentifier(for: path), kept.contains(id) else { return nil }
+            return Place(id: id, offset: row.frame.minY - clip.bounds.minY)
+        }.first
+    }
+
+    private func top(of id: StreamEvent.ID) -> CGFloat? {
+        source.indexPath(for: id).flatMap { layout.layoutAttributesForItem(at: $0)?.frame.minY }
+    }
+
+    /// Lays the rows out again, staying on the newest one or else leaving the rows being read where they are.
+    private func relayout(keeping place: Place?) {
+        // keeps only the rows on screen loaded, which would otherwise be about 2,000 points of them
+        var shown = list.visibleRect
+        let above = max(0, unfinishedSlide)
+        shown.origin.y -= above
+        shown.size.height += above
+        list.preparedContentRect = shown
+        layout.invalidateLayout()
+        list.layoutSubtreeIfNeeded()
+        if isFollowing {
+            scroll(to: bottom)
+        } else if let place, let top = top(of: place.id) {
+            scroll(to: min(max(0, top - place.offset), bottom))
+        }
+    }
+
+    /// Plays the move from a row's earlier place to its current one, without laying anything out again.
+    private func slide(from place: Place?) {
+        guard let place, let top = top(of: place.id), let layer = list.layer else { return }
+        let distance = place.offset - (top - clip.bounds.minY) + unfinishedSlide
+        guard distance < clip.bounds.height else { return pushOut() }
+        let move = CABasicAnimation(keyPath: "position.y")
+        move.fromValue = distance
+        move.toValue = 0
+        move.isAdditive = true
+        move.duration = Self.slide
+        move.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(move, forKey: "slide")
+    }
+
+    /// Replaces everything in view, for moves too long to slide through.
+    private func pushOut() {
+        let push = CATransition()
+        push.type = .push
+        push.subtype = .fromTop
+        push.duration = Self.slide
+        push.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        clip.layer?.add(push, forKey: kCATransition)
+    }
+
+    /// How far the rows still have to move up.
+    private var unfinishedSlide: CGFloat {
+        guard let layer = list.layer, let shown = layer.presentation() else { return 0 }
+        return shown.position.y - layer.position.y
+    }
+
+    private func fadeIn(_ id: StreamEvent.ID) {
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0
+        fade.duration = Self.slide
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        item(for: id)?.view.layer?.add(fade, forKey: "fade")
+    }
+
+    private func scroll(to y: CGFloat) {
+        guard clip.bounds.minY != y else { return }
+        clip.setBoundsOrigin(NSPoint(x: 0, y: y))
+        scrollView.reflectScrolledClipView(clip)
+    }
+
+    @objc private func userScrolled() {
+        let isAtBottom = clip.bounds.minY >= bottom - 8
+        guard isAtBottom != isFollowing else { return }
+        isFollowing = isAtBottom
+        followingChanged(isAtBottom)
+    }
+
+    @objc private func sizeChanged() {
+        guard isFollowing else { return }
+        scroll(to: bottom)
+    }
+
+    private func makeSource() -> NSCollectionViewDiffableDataSource<Int, StreamEvent.ID> {
+        NSCollectionViewDiffableDataSource(collectionView: list) { [weak self] list, path, id in
+            let item = list.makeItem(withIdentifier: FeedItem.identifier, for: path)
+            if let self, let entry = entries[id] { (item as? FeedItem)?.show(row(for: entry)) }
+            return item
+        }
+    }
+
+    private func item(for id: StreamEvent.ID) -> FeedItem? {
+        source.indexPath(for: id).flatMap { list.item(at: $0) as? FeedItem }
+    }
+
+    private func row(for entry: StreamEvent) -> FeedRow {
+        FeedRow(entry: entry, images: images) { [weak self] height in
+            // the report arrives during layout, which can't start another one
+            Task { self?.heightChanged(height, of: entry.id) }
+        }
+    }
+
+    private func heightChanged(_ height: CGFloat, of id: StreamEvent.ID) {
+        guard let known = heights[id], abs(known - height) > 0.5 else { return }
+        heights[id] = height
+        relayout(keeping: place(in: order))
+    }
+
+    private func rowHeights(for width: CGFloat) -> [CGFloat] {
+        // rows in view report their own heights, so the others can wait until a resize is over
+        if width != measuredWidth, !list.inLiveResize {
+            measuredWidth = width
+            heights.removeAll()
+        }
+        return source.snapshot().itemIdentifiers.map { id in
+            if let height = heights[id] { return height }
+            guard let entry = entries[id] else { return 0 }
+            ruler.rootView = FeedRow(entry: entry, images: images)
+            let height = ruler.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+            heights[id] = height
+            return height
+        }
+    }
+}
+
+/// Stacks rows from top to bottom. A list shorter than its view sits at the bottom of it.
+private final class FeedLayout: NSCollectionViewLayout {
+    var rowHeights: (CGFloat) -> [CGFloat] = { _ in [] }
+    private let spacing: CGFloat
+    private var rows: [NSCollectionViewLayoutAttributes] = []
+    private var size = NSSize.zero
+    private var visibleSize = NSSize.zero
+
+    init(spacing: CGFloat) {
+        self.spacing = spacing
+        super.init()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var collectionViewContentSize: NSSize { size }
+
+    override func prepare() {
+        super.prepare()
+        visibleSize = collectionView?.enclosingScrollView?.contentView.bounds.size ?? .zero
+        guard visibleSize.width > 0 else { return }
+        let heights = rowHeights(visibleSize.width)
+        let total = heights.reduce(0, +) + spacing * CGFloat(max(0, heights.count - 1))
+        size = NSSize(width: visibleSize.width, height: max(total, visibleSize.height))
+        var y = size.height - total
+        rows = heights.enumerated().map { index, height in
+            let row = NSCollectionViewLayoutAttributes(forItemWith: IndexPath(item: index, section: 0))
+            row.frame = NSRect(x: 0, y: y, width: visibleSize.width, height: height)
+            y += height + spacing
+            return row
+        }
+    }
+
+    override func layoutAttributesForElements(in rect: NSRect) -> [NSCollectionViewLayoutAttributes] {
+        rows.filter { $0.frame.intersects(rect) }
+    }
+
+    override func layoutAttributesForItem(at indexPath: IndexPath) -> NSCollectionViewLayoutAttributes? {
+        rows.indices.contains(indexPath.item) ? rows[indexPath.item] : nil
+    }
+
+    override func shouldInvalidateLayout(forBoundsChange newBounds: NSRect) -> Bool {
+        collectionView?.enclosingScrollView?.contentView.bounds.size != visibleSize
+    }
+}
+
+private final class FeedScrollView: NSScrollView {
+    // a collection view turns its scroll view's scrollers on by itself
+    override var hasVerticalScroller: Bool {
+        get { false }
+        set {}
+    }
+
+    override var hasHorizontalScroller: Bool {
+        get { false }
+        set {}
+    }
+}
+
+private final class FeedCollectionView: NSCollectionView {
+    override func viewDidEndLiveResize() {
+        super.viewDidEndLiveResize()
+        collectionViewLayout?.invalidateLayout()
+    }
+}
+
+private final class FeedItem: NSCollectionViewItem {
+    static let identifier = NSUserInterfaceItemIdentifier("FeedItem")
+    private let host = NSHostingView(rootView: FeedRow?.none)
+
+    override func loadView() {
+        host.sizingOptions = []
+        view = host
+    }
+
+    func show(_ row: FeedRow) {
+        host.rootView = row
+        // without this, some rows stay blank
+        host.needsLayout = true
+    }
+}
+
+private struct FeedRow: View {
+    let entry: StreamEvent
+    let images: ChatImages
+    /// Called when the row needs a different height. Without it, the row only takes the space it needs.
+    var heightChanged: ((CGFloat) -> Void)?
+
+    var body: some View {
+        let row = WidgetRow(entry: entry)
+            // a reused row would otherwise keep the last entry's state
+            .id(entry.id)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .modifier(WidgetText())
+            .environment(images)
+        if let heightChanged {
+            row
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heightChanged($0) }
+                .frame(maxHeight: .infinity, alignment: .top)
+        } else {
+            row
+        }
+    }
+}

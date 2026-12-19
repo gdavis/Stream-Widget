@@ -12,13 +12,21 @@ struct WidgetView: View {
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
             WidgetPanes(widget: widget, events: events)
         }
-        .font(.system(size: 14, weight: .medium, design: .monospaced))
-        .foregroundStyle(.white)
+        .modifier(WidgetText())
         .padding(.horizontal, 24)
         .padding(.vertical, 20)
         .frame(minWidth: 350, minHeight: 180)
         .background(Color(red: 0.045, green: 0.066, blue: 0.105).opacity(widget.opacity), in: shape)
         .clipShape(shape)
+    }
+}
+
+/// The widget's standard text style.
+struct WidgetText: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 14, weight: .medium, design: .monospaced))
+            .foregroundStyle(.white)
     }
 }
 
