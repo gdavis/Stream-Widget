@@ -71,6 +71,7 @@ Identify agents, validate inputs and enforce message length limits. Agents repor
 Enter a channel name in Settings. The app connects to that channel's public chat while it's open, without a Twitch login, and reconnects by itself when the connection drops. Messages are only shown and saved during a real session.
 
 - **Shown:** chat with name colors, role icons and emotes, plus subs, gifted subs, raids and cheers. A batch of gifted subs is one entry. Twitch's own wording is used for subs, gifts and raids.
+- **Animated emotes:** they play in a loop in the widget while their message is in view. Other emotes stay still.
 - **Moderation:** messages deleted on Twitch, and messages from people who are timed out or banned, leave the widget. They stay in history, marked as removed.
 - **Left out:** during a shared chat, messages from the other channels.
 - **Risk:** Twitch's documentation asks for a login to read chat, and doesn't mention connecting without one. If Twitch stops allowing it, chat needs the login below.
@@ -139,14 +140,6 @@ Let the streamer click a message row in the widget to highlight it, so viewers c
 ### More search filters
 
 Let history search filter by sender and type of work, which are already saved with each message.
-
-### Animated emotes
-
-Play animated emotes in the widget. Today they show as a single still frame.
-
-- Download the animated version of an emote when Twitch has one. The app currently asks for the still version of every emote.
-- Keep the widget smooth when fast chat shows many animated emotes at once.
-- Stay still when **Reduce Motion** is on.
 
 ### App icon
 

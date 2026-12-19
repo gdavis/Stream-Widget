@@ -54,6 +54,7 @@ final class Simulator {
         .chat(from: "mossy_dev", "is this SwiftUI or AppKit? I tried something similar last year and gave up on the window handling"),
         .chat("Highlighted message", from: "mossy_dev", details: ChatDetails(isHighlighted: true), "can you show how the window handling works?"),
         .chat(from: "devclub", details: ChatDetails(color: "#0000FF", emotes: [.init(id: "425618", start: 0, end: 2)]), "LUL"),
+        .chat("Animated emote", from: "bytewave", details: ChatDetails(emotes: [0, 10, 20].map { .init(id: "emotesv2_dcd06b30a5c24f6eb871e8f5edbd44f7", start: $0, end: $0 + 8) }), "DinoDance DinoDance DinoDance all green"),
         .twitch("Follow", .follow, from: "nightowl", "nightowl followed"),
         .twitch("Several follows", .follow, from: "mossy_dev", "mossy_dev and 4 others followed"),
         .twitch("Raid", .raid, from: "devclub", "42 raiders from devclub have joined!"),

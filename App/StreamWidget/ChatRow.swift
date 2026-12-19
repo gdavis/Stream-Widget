@@ -16,6 +16,10 @@ struct ChatRow: View {
     private var badges: [URL] { entry.chat?.badges?.compactMap { images.badges[$0] } ?? [] }
     private var emotes: [URL] { entry.chat?.emotes.map { ChatImages.emote($0.id) } ?? [] }
 
+    private var animations: [URL: EmoteAnimation] {
+        emotes.reduce(into: [:]) { $0[$1] = images.animations[$1] }
+    }
+
     private var name: Text {
         let name = Text(entry.sender).bold().foregroundStyle(color)
         let pictures = badges.compactMap { images.images[$0] }
@@ -34,17 +38,28 @@ struct ChatRow: View {
                 return Text("\(text)\(words)")
             case .emote(let id, let name):
                 guard let image = images.images[ChatImages.emote(id)] else { return Text("\(text)\(name)") }
-                return Text("\(text)\(Text(Image(nsImage: image)).baselineOffset(-5).accessibilityLabel(name))")
+                let emote = Text(Image(nsImage: image)).baselineOffset(-5).accessibilityLabel(name)
+                return Text("\(text)\(emote.customAttribute(EmoteAttribute(url: ChatImages.emote(id))))")
             }
         }
     }
 
     var body: some View {
-        Text("\(name) \(message)")
+        content
             .fixedSize(horizontal: false, vertical: true)
             .modifier(Highlight(color: entry.chat?.isHighlighted == true ? Self.highlight : nil))
             .task { await images.load(emotes, height: 20) }
             .task(id: badges) { await images.load(badges, height: 16) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let text = Text("\(name) \(message)")
+        if animations.isEmpty {
+            text
+        } else {
+            AnimatedMessage(text: text, animations: animations)
+        }
     }
 }
 

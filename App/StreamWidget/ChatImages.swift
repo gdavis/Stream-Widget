@@ -8,12 +8,14 @@ import StreamEvents
 final class ChatImages {
     private static let emotes = URL(string: "https://static-cdn.jtvnw.net/emoticons/v2")!
     private(set) var images: [URL: NSImage] = [:]
+    private(set) var animations: [URL: EmoteAnimation] = [:]
     /// Where to find each badge's picture, by names such as `subscriber/12`. Twitch only lists these for a signed-in account.
     var badges: [String: URL] = [:]
     @ObservationIgnored private var loading: Set<URL> = []
 
+    /// The address of an emote's animated version, or its still one if it has no other.
     static func emote(_ id: String) -> URL {
-        emotes.appending(component: id).appending(path: "static/dark/2.0")
+        emotes.appending(component: id).appending(path: "default/dark/2.0")
     }
 
     func load(_ urls: [URL], height: CGFloat) async {
@@ -22,6 +24,7 @@ final class ChatImages {
             guard let (data, _) = try? await URLSession.shared.data(from: url),
                   let image = NSImage(data: data), image.size.height > 0 else { continue }
             image.size = NSSize(width: height * image.size.width / image.size.height, height: height)
+            animations[url] = EmoteAnimation(data: data)
             images[url] = image
         }
     }
