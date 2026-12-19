@@ -23,11 +23,13 @@ final class ClientRouter {
             task = existing
         } else {
             task = Task { [weak self] in
-                try await SessionRouter { [weak self] message, work in
+                try await SessionRouter { [weak self] action in
                     guard let self, let client = access.client(for: grant) else { throw CancellationError() }
-                    return try publish(message, work, client)
+                    return try publish(action, client)
                 } report: { [weak self] event in
-                    guard let self, access.active(grant), case let .sessions(names) = event else { return }
+                    guard let self else { return }
+                    guard case let .sessions(names) = event else { return report(event) }
+                    guard access.active(grant) else { return }
                     sessions[grant] = names
                     report(.sessions(sessions.values.flatMap { $0 }.sorted()))
                 }

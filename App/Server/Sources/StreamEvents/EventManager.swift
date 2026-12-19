@@ -50,6 +50,7 @@ public final class EventManager {
 
     public func endSession() {
         guard var ended = session else { return }
+        stopTasks { _ in true }
         session = nil
         if ended.isSimulated {
             events.removeAll()
@@ -59,10 +60,32 @@ public final class EventManager {
         persist { try $0.save(ended) }
     }
 
-    /// Adds an agent's milestone. Agents can't publish into a test.
-    public func publish(_ message: String, work: StreamEvent.Work? = nil, from agent: String) throws -> StreamEvent {
+    /// Adds an agent's milestone, or a task it will report on. Agents can't publish into a test.
+    public func publish(_ message: String, work: StreamEvent.Work? = nil, isTask: Bool = false, from agent: String) throws -> StreamEvent {
         guard isLive else { throw EventError.noSession }
-        return try add(message, source: .agent, author: agent, work: work)
+        return try add(
+            message, source: .agent, author: agent, kind: isTask ? .task : .milestone, work: work, status: isTask ? .active : nil
+        )
+    }
+
+    /// Changes one of an agent's own tasks. A task that was abandoned becomes active again unless it's finished.
+    public func updateTask(
+        _ id: StreamEvent.ID, message: String? = nil, status: StreamEvent.Status? = nil, from agent: String
+    ) throws -> StreamEvent {
+        guard isLive else { throw EventError.noSession }
+        guard let task = events.first(where: { $0.id == id }), task.kind == .task, task.source == .agent, task.author == agent else {
+            throw EventError.unknownEvent
+        }
+        return try update(id, message: message, status: status ?? task.status ?? .active)
+    }
+
+    /// Stops showing tasks as in progress, for when their agent is gone.
+    public func abandon(_ ids: Set<StreamEvent.ID>) {
+        stopTasks { ids.contains($0.id) }
+    }
+
+    private func stopTasks(where matches: (StreamEvent) -> Bool) {
+        change { $0.status == .active && matches($0) } to: { $0.status = nil }
     }
 
     @discardableResult
@@ -84,7 +107,7 @@ public final class EventManager {
         return event
     }
 
-    /// Changes an event in place. It keeps its position in the feed, and a hidden event stays hidden.
+    /// Changes an event in place. It keeps its position in the feed until it finishes, which makes it the newest. A hidden event stays hidden.
     @discardableResult
     public func update(
         _ id: StreamEvent.ID,
@@ -94,23 +117,37 @@ public final class EventManager {
         guard session != nil else { throw EventError.noSession }
         guard let index = events.firstIndex(where: { $0.id == id }) else { throw EventError.unknownEvent }
         var event = events[index]
+        let finishes = status == .completed || status == .failed
+        let isNewResult = finishes && status != event.status
         if let message { event.message = message }
         if let status { event.status = status }
-        events[index] = event
+        if status == .active { event.finishedAt = nil }
+        if isNewResult {
+            event.finishedAt = .now
+            events = events.filter { $0.id != id } + [event]
+        } else {
+            events[index] = event
+        }
         persist { try $0.save([event]) }
         return event
     }
 
     /// Takes events off the feed. They stay in the session, marked as hidden.
     public func hide(_ ids: Set<StreamEvent.ID>) {
+        change { ids.contains($0.id) && !$0.isHidden } to: { $0.isHidden = true }
+    }
+
+    private func change(where matches: (StreamEvent) -> Bool, to edit: (inout StreamEvent) -> Void) {
         var changed: [StreamEvent] = []
-        events = events.map { event in
-            guard ids.contains(event.id), !event.isHidden else { return event }
+        let updated = events.map { event in
+            guard matches(event) else { return event }
             var event = event
-            event.isHidden = true
+            edit(&event)
             changed.append(event)
             return event
         }
+        guard !changed.isEmpty else { return }
+        events = updated
         persist { try $0.save(changed) }
     }
 

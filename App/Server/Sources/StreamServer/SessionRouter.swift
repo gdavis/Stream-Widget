@@ -1,25 +1,31 @@
 import Foundation
 import MCP
+import StreamEvents
 
 actor SessionRouter {
     private struct Session {
         let server: Server
         let transport: StatefulHTTPServerTransport
         let client: String
+        /// Identifies the session's tasks, which can start before the session has its own ID.
+        let tasksID: UUID
         var lastActivity = ContinuousClock.now
     }
 
-    private let publish: MessagePublisher
+    typealias Publisher = @MainActor @Sendable (AgentAction) throws -> StreamEvent
+
+    private let publish: Publisher
     private let report: Reporter
     private let statelessServer: Server
     private let statelessTransport = StatelessHTTPServerTransport()
     private var sessions: [String: Session] = [:]
+    private var activeTasks: [UUID: Set<StreamEvent.ID>] = [:]
     private var pending = 0
 
-    init(publish: @escaping MessagePublisher, report: @escaping Reporter) async throws {
+    init(publish: @escaping Publisher, report: @escaping Reporter) async throws {
         self.publish = publish
         self.report = report
-        statelessServer = await Server.widget(publish: publish)
+        statelessServer = await Server.widget { try await publish($0) }
         try await statelessServer.start(transport: statelessTransport)
     }
 
@@ -52,7 +58,11 @@ actor SessionRouter {
         pending += 1
         defer { pending -= 1 }
         let transport = StatefulHTTPServerTransport()
-        let server = await Server.widget(publish: publish)
+        let tasksID = UUID()
+        let server = await Server.widget { [weak self] action in
+            guard let self else { throw CancellationError() }
+            return try await perform(action, tasksID: tasksID)
+        }
         try await server.start(transport: transport)
         let response = await transport.handleRequest(request)
         guard let id = response.headers[HTTPHeaderName.sessionID], case .stream = response.body else {
@@ -62,13 +72,24 @@ actor SessionRouter {
         let params = payload["params"] as? [String: Any]
         let info = params?["clientInfo"] as? [String: Any]
         let client = (info?["name"] as? String) ?? "MCP client"
-        sessions[id] = Session(server: server, transport: transport, client: String(client.prefix(48)))
+        sessions[id] = Session(server: server, transport: transport, client: String(client.prefix(48)), tasksID: tasksID)
         await report(.sessions(sessions.values.map(\.client).sorted()))
         return response
     }
 
+    private func perform(_ action: AgentAction, tasksID: UUID) async throws -> StreamEvent {
+        let event = try await publish(action)
+        if event.status == .active {
+            activeTasks[tasksID, default: []].insert(event.id)
+        } else {
+            activeTasks[tasksID]?.remove(event.id)
+        }
+        return event
+    }
+
     private func close(_ id: String) async {
         guard let session = sessions.removeValue(forKey: id) else { return }
+        if let tasks = activeTasks.removeValue(forKey: session.tasksID), !tasks.isEmpty { await report(.abandoned(tasks)) }
         await report(.sessions(sessions.values.map(\.client).sorted()))
         await session.server.stop()
     }

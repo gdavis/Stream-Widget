@@ -8,10 +8,19 @@ import Vapor
 public enum ServerEvent: Sendable {
     case listening
     case sessions([String])
+    /// Tasks whose agent disconnected before finishing them.
+    case abandoned(Set<StreamEvent.ID>)
+}
+
+/// Something an agent asks to show on stream.
+public enum AgentAction: Sendable {
+    case log(String, StreamEvent.Work?)
+    case startTask(String, StreamEvent.Work?)
+    case updateTask(UUID, message: String?, status: StreamEvent.Status?)
 }
 
 public typealias Reporter = @MainActor @Sendable (ServerEvent) -> Void
-public typealias Publisher = @MainActor @Sendable (_ message: String, _ work: StreamEvent.Work?, _ client: ClientIdentity) throws -> StreamEvent
+public typealias Publisher = @MainActor @Sendable (_ action: AgentAction, _ client: ClientIdentity) throws -> StreamEvent
 
 public enum StreamServer {
     public static let port = 8787

@@ -29,6 +29,7 @@ final class EventRecord: NSManagedObject {
     @NSManaged var chat: Data?
     @NSManaged var message: String
     @NSManaged var status: String?
+    @NSManaged var finishedAt: Date?
     @NSManaged var isHidden: Bool
     @NSManaged var session: SessionRecord
 
@@ -37,7 +38,8 @@ final class EventRecord: NSManagedObject {
         return StreamEvent(
             id: id, sessionID: session.id, timestamp: timestamp, source: source, author: author, kind: kind,
             category: category.flatMap(StreamEvent.Category.init), work: work.flatMap(StreamEvent.Work.init),
-            chat: chat.flatMap { try? JSONDecoder().decode(ChatDetails.self, from: $0) }, message: message, status: status.flatMap(StreamEvent.Status.init), isHidden: isHidden
+            chat: chat.flatMap { try? JSONDecoder().decode(ChatDetails.self, from: $0) }, message: message,
+            status: status.flatMap(StreamEvent.Status.init), finishedAt: finishedAt, isHidden: isHidden
         )
     }
 
@@ -52,6 +54,7 @@ final class EventRecord: NSManagedObject {
         chat = event.chat.flatMap { try? JSONEncoder().encode($0) }
         message = event.message
         status = event.status?.rawValue
+        finishedAt = event.finishedAt
         isHidden = event.isHidden
     }
 }

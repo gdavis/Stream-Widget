@@ -40,7 +40,7 @@ final class HistoryStoreTests {
         #expect(manager.storageError == nil)
     }
 
-    @Test(arguments: ["History", "History 2"])
+    @Test(arguments: ["History", "History 2", "History 3"])
     func historyFromEarlierVersionsStillOpens(version: String) async throws {
         let models = try #require(HistoryStore.modelURL)
         let model = try #require(NSManagedObjectModel(contentsOf: models.appending(path: "\(version).mom")))
@@ -68,6 +68,14 @@ final class HistoryStoreTests {
             #expect(try await store.search(source, in: category, limit: 10).count == 1)
             #expect(try await store.search("t", in: category, limit: 10).flatMap(\.events).map(\.message) == [source])
         }
+    }
+
+    @Test func aCrashStopsTheTasksItInterrupted() throws {
+        let manager = EventManager(store: try open())
+        manager.startSession()
+        let id = try #require(manager.session?.id)
+        _ = try manager.publish("Building", isTask: true, from: "claude")
+        #expect(try open().events(in: id).map(\.status) == [nil])
     }
 
     private func sessionWithMessages(in store: HistoryStore) throws -> EventManager {

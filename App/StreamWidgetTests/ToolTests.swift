@@ -1,3 +1,4 @@
+import Foundation
 import MCP
 import StreamEvents
 @testable import StreamServer
@@ -5,13 +6,18 @@ import Testing
 
 @MainActor
 final class ToolTests {
-    private var published: [StreamEvent] = []
+    private let manager = EventManager()
 
     private func connect() async throws -> Client {
-        let server = await Server.widget { [self] message, work in
-            let event = StreamEvent(sessionID: .init(), source: .agent, work: work, message: message)
-            published.append(event)
-            return event
+        manager.startSession()
+        let server = await Server.widget { [manager] action in
+            try await MainActor.run {
+                switch action {
+                case .log(let message, let work): try manager.publish(message, work: work, from: "claude")
+                case .startTask(let message, let work): try manager.publish(message, work: work, isTask: true, from: "claude")
+                case .updateTask(let id, let message, let status): try manager.updateTask(id, message: message, status: status, from: "claude")
+                }
+            }
         }
         let (clientSide, serverSide) = InMemoryTransport.makePair()
         try await server.start(transport: serverSide)
@@ -24,8 +30,73 @@ final class ToolTests {
         let client = try await connect()
         _ = try await client.callTool(name: "log_event", arguments: ["message": "Fixing the restore button", "type": "bug"])
         _ = try await client.callTool(name: "log_event", arguments: ["message": "No type"])
-        #expect(published.map(\.work) == [.bug, nil])
-        #expect(published.map(\.message) == ["Fixing the restore button", "No type"])
+        #expect(manager.events.map(\.work) == [.bug, nil])
+        #expect(manager.events.map(\.message) == ["Fixing the restore button", "No type"])
+    }
+
+    @Test func aTaskCanBeUpdatedWithTheIDItReturns() async throws {
+        let client = try await connect()
+        let started = try await client.callTool(name: "start_task", arguments: ["message": "Fixing the restore button", "type": "bug"])
+        guard case .text(let text, _, _) = started.content.first else { return #expect(Bool(false)) }
+        let id = try #require(manager.events.first?.id.uuidString)
+        #expect(text.contains(id))
+        #expect(manager.events.map(\.status) == [.active])
+
+        _ = try await client.callTool(name: "update_task", arguments: ["id": .string(id), "message": "Fixed it", "status": "completed"])
+        #expect(manager.events.map(\.message) == ["Fixed it"])
+        #expect(manager.events.map(\.status) == [.completed])
+        #expect(manager.events.map(\.work) == [.bug])
+    }
+
+    @Test(arguments: [
+        ["message": "Changed"],
+        ["id": "1", "message": "Changed"],
+        [:],
+        ["status": "paused"],
+        ["message": "Changed", "type": "bug"]
+    ] as [[String: Value]])
+    func badTaskUpdatesChangeNothing(arguments: [String: Value]) async throws {
+        let client = try await connect()
+        let task = try manager.publish("Building", isTask: true, from: "claude")
+        var arguments = arguments
+        if arguments["message"] == nil || arguments["type"] != nil { arguments["id"] = .string(task.id.uuidString) }
+        #expect(await isRejected("update_task", arguments, by: client))
+        #expect(manager.events == [task])
+    }
+
+    @Test func tasksStopWhenTheirAgentDisconnects() async throws {
+        manager.startSession()
+        let router = try await SessionRouter { [manager] action in
+            guard case .startTask(let message, let work) = action else { throw CancellationError() }
+            return try manager.publish(message, work: work, isTask: true, from: "claude")
+        } report: { [manager] event in
+            if case .abandoned(let tasks) = event { manager.abandon(tasks) }
+        }
+        var headers = [("Accept", "application/json, text/event-stream"), ("Content-Type", "application/json")]
+        func send(_ method: String = "POST", _ body: String = "") async throws -> HTTPResponse {
+            let response = try await router.handle(HTTPRequest(method: method, headerFields: headers, body: Data(body.utf8), path: "/mcp"))
+            if case .stream(let events) = response.body { for try await _ in events {} }
+            return response
+        }
+        let started = try await send("POST", """
+            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": \
+            {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}}
+            """)
+        headers.append((HTTPHeaderName.sessionID, try #require(started.headers[HTTPHeaderName.sessionID])))
+        headers.append(("MCP-Protocol-Version", "2025-06-18"))
+        _ = try await send("POST", #"{"jsonrpc": "2.0", "method": "notifications/initialized"}"#)
+        _ = try await send("POST", """
+            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "start_task", "arguments": {"message": "Building"}}}
+            """)
+        #expect(manager.events.map(\.status) == [.active])
+        #expect(try await send("DELETE").statusCode == 200)
+        #expect(manager.events.map(\.status) == [nil])
+        await router.shutdown()
+    }
+
+    private func isRejected(_ tool: String, _ arguments: [String: Value], by client: Client) async -> Bool {
+        do { return try await client.callTool(name: tool, arguments: arguments).isError }
+        catch { return true }
     }
 
     @Test(arguments: [
@@ -36,10 +107,7 @@ final class ToolTests {
     ] as [[String: Value]])
     func anythingElseIsRejected(arguments: [String: Value]) async throws {
         let client = try await connect()
-        let isError: Bool
-        do { isError = try await client.callTool(name: "log_event", arguments: arguments).isError }
-        catch { isError = true }
-        #expect(isError)
-        #expect(published.isEmpty)
+        #expect(await isRejected("log_event", arguments, by: client))
+        #expect(manager.events.isEmpty)
     }
 }

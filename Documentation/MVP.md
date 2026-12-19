@@ -37,6 +37,23 @@ Stretch goals:
 
 Still to decide: where donations come from, since donation monitoring is currently deferred.
 
+### Agent tasks
+A task is one row in the project pane from start to finish, instead of a new row for every update.
+
+- Beside its sender and start time, the row says **working**, then **done in 12m** or **failed**.
+- It keeps its place while the task runs. When the task finishes, the row moves to the bottom, so viewers don't miss the result.
+- An agent can only change its own tasks. A task removed in the Dashboard stays removed.
+- **working** goes away when the session ends or the agent disconnects. A connection that drops without closing counts as disconnected after 30 minutes, and agents that don't keep one open only stop with the session. If the agent reports on the task again, it picks up where it left off.
+- History shows how each task ended, placed at the time it finished.
+
+### Git and Xcode events
+Not built yet. The app picks these up itself, by watching files that Git and Xcode already write, so they don't depend on an agent.
+
+- Each service has its own switch in Settings and starts off. The streamer also picks which projects to watch. Services added later work the same way.
+- Commit messages are never shown. A commit only shows its branch name.
+- For builds, only failures and the first success after one are shown, since agents build often.
+- Xcode's build list isn't documented by Apple, so an update could break it, and it only has finished builds.
+
 ### Highlight a message
 Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It wraps again as it grows, starting from the same line breaks as its row. It always shows the whole message, even with a line limit. Clicking again shrinks it back into its row.
 
@@ -65,11 +82,9 @@ Expose a local authenticated MCP endpoint (proposed `/mcp`) to Codex, Claude Cod
 
 | Tool | Purpose |
 |---|---|
-| `start_task` | Create a task and return its stable ID |
-| `update_task` | Update progress or publish a meaningful milestone |
-| `complete_task` | Report completion |
-| `fail_task` | Report failure or blocker |
-| `log_event` | Publish a concise development event, with an optional type of work |
+| `start_task` | Show a task as in progress and return its ID, with an optional type of work |
+| `update_task` | Change a task's text, or mark it completed or failed |
+| `log_event` | Publish a single development event, with an optional type of work |
 | `get_session` | Read public session context |
 
 Identify agents, validate inputs and enforce message length limits. Agents report concise stream-safe summaries, not private conversations, secrets, file contents or raw commands. Configure reporting conventions in AGENTS.md and CLAUDE.md; MCP alone does not guarantee tool invocation. Investigate lifecycle hooks for reliable start/stop reporting where supported. Do not expose Twitch chat to agents by default. Validate SDK transport compatibility with Vapor and the actual agent clients.

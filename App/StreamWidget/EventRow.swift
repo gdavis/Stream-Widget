@@ -17,6 +17,7 @@ struct EventRow: View {
             if event.isHidden {
                 Text("Removed").font(.caption).foregroundStyle(.secondary)
             }
+            TaskStatus(event: event).font(.caption)
             Text("\(Text(event.category.title)) · \(event.sender)").font(.caption).foregroundStyle(.secondary)
         }
     }

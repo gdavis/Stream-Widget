@@ -79,6 +79,7 @@ private struct MatchRow: View {
                     .lineLimit(3)
                 HStack(spacing: 4) {
                     Text("\(event.sender) · \(Text(event.timestamp, style: .time))").lineLimit(1)
+                    TaskStatus(event: event)
                     if event.isHidden { Text("· Removed") }
                 }
                 .font(.caption)

@@ -92,12 +92,15 @@ struct SpotlightView: View {
         .hidden()
     }
 
-    /// The sizes to try, largest first, leaving out those too large for the longest word.
+    /// The sizes to try, largest first, leaving out those too large for the longest word or a task's details.
     private func scales(for width: CGFloat) -> [CGFloat] {
         let words = "\(entry.sender) \(entry.message)".split(whereSeparator: \.isWhitespace)
-        // links and other very long words can wrap, and icons take about four letters
-        let letters = CGFloat(min(words.map(\.count).max() ?? 0, 20) + 4)
-        let largest = width / (letters * WidgetText.size * 0.62)
+        // links and other very long words can wrap
+        let longestWord = CGFloat(min(words.map(\.count).max() ?? 0, 20))
+        // a task's time and status share one line with its sender, in smaller text
+        let details = entry.status == nil ? 0 : CGFloat(min(entry.sender.count, 20) + 20) * 0.8
+        // icons take about four letters
+        let largest = width / ((max(longestWord, details) + 4) * WidgetText.size * 0.62)
         return Self.scales.filter { $0 <= max(largest, Self.scales.last ?? 0) }
     }
 }

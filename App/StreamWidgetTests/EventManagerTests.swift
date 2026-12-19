@@ -27,12 +27,64 @@ struct EventManagerTests {
         let task = try manager.add("Building", source: .build, kind: .task, status: .active)
         try manager.add("Something else", source: .manual)
 
-        try manager.update(task.id, status: .completed)
+        try manager.update(task.id, message: "Still building")
         let updated = try #require(manager.feed.first)
         #expect(updated.id == task.id)
-        #expect(updated.message == "Building")
-        #expect(updated.status == .completed)
+        #expect(updated.message == "Still building")
+        #expect(updated.status == .active)
+        #expect(updated.finishedAt == nil)
         #expect(manager.feed.count == 2)
+    }
+
+    @Test(arguments: [StreamEvent.Status.completed, .failed])
+    func aFinishedTaskBecomesTheNewest(status: StreamEvent.Status) throws {
+        manager.startSession()
+        let task = try manager.publish("Building", isTask: true, from: "claude")
+        let other = try manager.add("Something else", source: .manual)
+
+        let finished = try manager.updateTask(task.id, status: status, from: "claude")
+        #expect(manager.feed.map(\.id) == [other.id, task.id])
+        #expect(finished.status == status)
+        #expect(finished.message == "Building")
+        #expect(finished.finishedAt != nil)
+
+        let latest = try manager.add("Later", source: .manual)
+        try manager.updateTask(task.id, message: "Built", status: status, from: "claude")
+        #expect(manager.feed.map(\.id) == [other.id, task.id, latest.id])
+        #expect(manager.feed[1].finishedAt == finished.finishedAt)
+    }
+
+    @Test func agentsCanOnlyChangeTheirOwnTasks() throws {
+        manager.startSession()
+        let task = try manager.publish("Building", isTask: true, from: "claude")
+        let milestone = try manager.publish("Built", from: "claude")
+        let chat = try manager.add("Hi", source: .twitch, author: "claude", kind: .chat)
+        #expect(throws: EventError.unknownEvent) { try manager.updateTask(task.id, status: .completed, from: "codex") }
+        for event in [milestone, chat] {
+            #expect(throws: EventError.unknownEvent) { try manager.updateTask(event.id, message: "Changed", from: "claude") }
+        }
+        #expect(manager.events == [task, milestone, chat])
+    }
+
+    @Test func abandonedTasksStopUntilTheirAgentReportsAgain() throws {
+        manager.startSession()
+        let task = try manager.publish("Building", isTask: true, from: "claude")
+        let other = try manager.publish("Testing", isTask: true, from: "codex")
+        manager.abandon([task.id])
+        #expect(manager.feed.map(\.status) == [nil, .active])
+        #expect(try manager.updateTask(task.id, message: "Still building", from: "claude").status == .active)
+
+        _ = try manager.updateTask(task.id, status: .completed, from: "claude")
+        manager.abandon([task.id])
+        #expect(manager.feed.map(\.id) == [other.id, task.id])
+        #expect(manager.feed.last?.status == .completed)
+    }
+
+    @Test func endingTheSessionStopsItsTasks() throws {
+        manager.startSession()
+        _ = try manager.publish("Building", isTask: true, from: "claude")
+        manager.endSession()
+        #expect(manager.feed.map(\.status) == [nil])
     }
 
     @Test func updatingAnHiddenEventDoesNotRevealIt() throws {

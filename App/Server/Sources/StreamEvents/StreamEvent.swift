@@ -34,7 +34,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         case reward, powerUp, hypeTrain, charity, goal, poll, prediction
     }
 
-    public enum Status: String, Sendable {
+    public enum Status: String, Sendable, CaseIterable {
         case active, completed, failed
     }
 
@@ -50,6 +50,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
     public let chat: ChatDetails?
     public internal(set) var message: String
     public internal(set) var status: Status?
+    public internal(set) var finishedAt: Date?
     public internal(set) var isHidden: Bool
 
     public init(
@@ -64,6 +65,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         chat: ChatDetails? = nil,
         message: String,
         status: Status? = nil,
+        finishedAt: Date? = nil,
         isHidden: Bool = false
     ) {
         self.id = id
@@ -77,6 +79,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         self.chat = chat
         self.message = message
         self.status = status
+        self.finishedAt = finishedAt
         self.isHidden = isHidden
     }
 }

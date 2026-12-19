@@ -51,11 +51,12 @@ public final class HistoryStore: EventStore {
         }
     }
 
+    /// A session's events in the order they were shown, with finished tasks at the time they finished.
     public func events(in sessionID: StreamSession.ID) throws -> [StreamEvent] {
         let request = NSFetchRequest<EventRecord>(entityName: "EventRecord")
         request.predicate = NSPredicate(format: "session.id == %@", sessionID as NSUUID)
         request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: true)]
-        return try context.fetch(request).compactMap(\.event)
+        return try context.fetch(request).compactMap(\.event).sorted { $0.finishedAt ?? $0.timestamp < $1.finishedAt ?? $1.timestamp }
     }
 
     public func expiredSessionCount(for retention: HistoryRetention, now: Date = .now) throws -> Int {
@@ -76,13 +77,14 @@ public final class HistoryStore: EventStore {
         return request
     }
 
-    // NOTE: A crash leaves a session without an end date, which would keep it forever. Its last event is the closest known end.
+    // NOTE: A crash leaves a session without an end date, which would keep it forever. Its last event is the closest known end. Its tasks are over too.
     private func closeInterruptedSessions() throws {
         let request = NSFetchRequest<SessionRecord>(entityName: "SessionRecord")
         request.predicate = NSPredicate(format: "endedAt == nil")
         try commit {
             for record in try context.fetch(request) {
-                record.endedAt = record.events.map(\.timestamp).max() ?? record.startedAt
+                record.endedAt = record.events.map { $0.finishedAt ?? $0.timestamp }.max() ?? record.startedAt
+                for event in record.events where event.status == StreamEvent.Status.active.rawValue { event.status = nil }
             }
         }
     }

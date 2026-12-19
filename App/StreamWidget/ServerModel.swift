@@ -37,8 +37,15 @@ final class ServerModel {
                 if self?.state != .failed { self?.state = .stopped }
             }
             do {
-                try await StreamServer.run(access: approvals.access) { message, work, client in
-                    try events.publish(message, work: work, from: client.name)
+                try await StreamServer.run(access: approvals.access) { action, client in
+                    switch action {
+                    case .log(let message, let work):
+                        try events.publish(message, work: work, from: client.name)
+                    case .startTask(let message, let work):
+                        try events.publish(message, work: work, isTask: true, from: client.name)
+                    case .updateTask(let id, let message, let status):
+                        try events.updateTask(id, message: message, status: status, from: client.name)
+                    }
                 } report: { [weak self] event in
                     self?.handle(event)
                 }
@@ -60,8 +67,11 @@ final class ServerModel {
     }
 
     private func handle(_ event: ServerEvent) {
-        guard state != .stopping else { return }
         switch event {
+        case .abandoned(let tasks):
+            events.abandon(tasks)
+        case _ where state == .stopping:
+            break
         case .listening:
             do {
                 try approvals.start()

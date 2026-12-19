@@ -18,12 +18,25 @@ final class Simulator {
         var kind = StreamEvent.Kind.milestone
         var work: StreamEvent.Work?
         var chat: ChatDetails?
+        var result: Result?
         let message: String
+
+        /// How a task ends.
+        struct Result {
+            let status: StreamEvent.Status
+            let message: String
+        }
 
         static func project(
             _ style: EventStyle, _ source: StreamEvent.Source, author: String? = nil, work: StreamEvent.Work? = nil, _ message: String
         ) -> Self {
             Self(choice: Choice(name: style.name.capitalized, style: style), source: source, author: author, work: work, message: message)
+        }
+
+        static func task(_ name: String, author: String, work: StreamEvent.Work, _ message: String, result: Result) -> Self {
+            Self(
+                choice: Choice(name: name, style: .agent(nil)), source: .agent, author: author, kind: .task, work: work, result: result, message: message
+            )
         }
 
         static func chat(_ name: String = "Chat message", from author: String, details: ChatDetails? = nil, _ message: String) -> Self {
@@ -36,11 +49,16 @@ final class Simulator {
     }
 
     static let chatPerMilestone = 4
+    private static let taskLength = Duration.seconds(8)
     static let projectChoices = choices { $0.source != .twitch }
     static let communityChoices = choices { $0.source == .twitch }
     private static let samples: [Sample] = [
         .project(.claude, .agent, author: "claude", work: .feature, "Building the two-pane widget layout"),
         .project(.git, .git, "Checked out feature/session-log"),
+        .task(
+            "Task that finishes", author: "claude", work: .bug, "Fixing the restore button",
+            result: .init(status: .completed, message: "Fixed the restore button")
+        ),
         .project(.codex, .agent, author: "codex", work: .bug, "Fixing timestamps that drift after midnight"),
         .project(.me, .manual, "Taking five, back soon"),
         .project(.build, .build, "Build succeeded in 3.2s"),
@@ -48,6 +66,10 @@ final class Simulator {
         .project(.codex, .agent, author: "codex", work: .refactor, "Simplifying how messages are stored"),
         .project(.me, .manual, work: .design, "Next up: the settings page"),
         .project(.git, .git, "Committed the new session log"),
+        .task(
+            "Task that fails", author: "codex", work: .performance, "Speeding up the history search",
+            result: .init(status: .failed, message: "The faster history search missed some messages")
+        ),
         .chat(from: "pixelpilot", details: ChatDetails(color: "#1E90FF", role: .subscriber, badges: ["subscriber/0"]), "hey, just got here! what are we building?"),
         .chat(from: "bytewave", "that layout looks so clean"),
         .twitch("Cheer", .cheer, from: "pixelpilot", "pixelpilot cheered 100 bits “keep it up!”"),
@@ -125,6 +147,14 @@ final class Simulator {
         }
         let sample = queue.remove(at: index)
         queue.append(sample)
-        _ = try? events.add(sample.message, source: sample.source, author: sample.author, kind: sample.kind, work: sample.work, chat: sample.chat)
+        let event = try? events.add(
+            sample.message, source: sample.source, author: sample.author, kind: sample.kind, work: sample.work, chat: sample.chat,
+            status: sample.result == nil ? nil : .active
+        )
+        guard let event, let result = sample.result else { return }
+        Task { [events] in
+            try? await Task.sleep(for: Self.taskLength)
+            _ = try? events.update(event.id, message: result.message, status: result.status)
+        }
     }
 }

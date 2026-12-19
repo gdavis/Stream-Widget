@@ -94,6 +94,7 @@ final class FeedController: NSObject {
         let ids = new.map(\.id)
         guard ids != order || !changed.isEmpty else { return }
         let added = order.isEmpty ? [] : ids.filter { entries[$0] == nil }
+        let moved = movedToEnd(of: ids)
         entries = Dictionary(uniqueKeysWithValues: new.map { ($0.id, $0) })
         order = ids
         heights = heights.filter { entries[$0.key] != nil }
@@ -105,12 +106,29 @@ final class FeedController: NSObject {
         var snapshot = NSDiffableDataSourceSnapshot<Int, StreamEvent.ID>()
         snapshot.appendSections([0])
         snapshot.appendItems(ids)
-        let start = place(in: ids)
+        let start = place(in: ids.filter { $0 != moved })
+        let earlier = moved == nil ? [:] : tops(of: ids)
         source.apply(snapshot, animatingDifferences: false)
         relayout(keeping: start)
         if staysOnLatest, ids.last.map(added.contains) ?? false {
             slide(from: start)
             for id in added { fadeIn(id) }
+        } else if staysOnLatest, let moved {
+            for (id, top) in earlier where id != moved { closeGap(id, from: top) }
+            fadeIn(moved)
+        }
+    }
+
+    /// The row that went from an earlier place to the end, such as a task that finished.
+    private func movedToEnd(of ids: [StreamEvent.ID]) -> StreamEvent.ID? {
+        guard let last = ids.last, let previous = order.last, last != previous, entries[last] != nil, ids.contains(previous) else { return nil }
+        return last
+    }
+
+    /// Where the loaded rows sit in the view.
+    private func tops(of ids: [StreamEvent.ID]) -> [StreamEvent.ID: CGFloat] {
+        ids.reduce(into: [:]) { tops, id in
+            if let view = item(for: id)?.view { tops[id] = view.frame.minY - clip.bounds.minY }
         }
     }
 
@@ -186,6 +204,17 @@ final class FeedController: NSObject {
         guard let place, let top = top(of: place.id), let layer = list.layer else { return }
         let distance = place.offset - (top - clip.bounds.minY) + unfinishedSlide
         guard distance < clip.bounds.height else { return pushOut() }
+        move(layer, from: distance)
+    }
+
+    /// Moves one row into the space another one left.
+    private func closeGap(_ id: StreamEvent.ID, from top: CGFloat) {
+        guard let view = item(for: id)?.view, let layer = view.layer else { return }
+        let distance = top - (view.frame.minY - clip.bounds.minY)
+        if abs(distance) > 0.5 { move(layer, from: distance) }
+    }
+
+    private func move(_ layer: CALayer, from distance: CGFloat) {
         let move = CABasicAnimation(keyPath: "position.y")
         move.fromValue = distance
         move.toValue = 0

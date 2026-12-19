@@ -32,6 +32,7 @@ private struct ProjectRow: View {
                 HStack(spacing: 8 * scale) {
                     Text(entry.sender).foregroundStyle(entry.style.color).lineLimit(1)
                     Text(entry.timestamp, format: Self.timestamp).foregroundStyle(.white.opacity(0.6))
+                    TaskStatus(event: entry).lineLimit(1)
                 }
                 .font(.system(size: 11 * scale, weight: .medium, design: .monospaced))
             }

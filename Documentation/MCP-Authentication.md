@@ -47,7 +47,7 @@ The client has about 7 seconds to receive an answer, because both clients stop t
 - A program can start the helper and then replace itself with an approved client, or run an approved client with its own configuration.
 - Debug builds allow debuggers to attach. Use a Release build outside development.
 
-This is acceptable for now because a token only permits `greet` and `log_event`. Review it again before adding a tool that reads private data or controls anything else.
+This is acceptable for now because a token only permits `greet`, `log_event`, `start_task` and `update_task`, which can only change tasks from the same client. Review it again before adding a tool that reads private data or controls anything else.
 
 ## Signing
 

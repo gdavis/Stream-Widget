@@ -147,3 +147,25 @@ struct EventIcon: View {
         }
     }
 }
+
+/// How a task is going, such as “done in 12m”. Other events show nothing.
+struct TaskStatus: View {
+    let event: StreamEvent
+
+    private var duration: String? {
+        event.finishedAt.map { finishedAt in
+            let duration = Duration.seconds(finishedAt.timeIntervalSince(event.timestamp))
+            let units: Set<Duration.UnitsFormatStyle.Unit> = duration < .seconds(60) ? [.seconds] : [.hours, .minutes]
+            return duration.formatted(.units(allowed: units, width: .narrow))
+        }
+    }
+
+    var body: some View {
+        switch event.status {
+        case .active: Text("working").foregroundStyle(.cyan)
+        case .completed: Text(duration.map { "done in \($0)" } ?? "done").foregroundStyle(.green)
+        case .failed: Text("failed").foregroundStyle(.red)
+        case nil: EmptyView()
+        }
+    }
+}
