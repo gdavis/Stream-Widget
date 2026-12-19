@@ -7,7 +7,7 @@ import StreamEvents
 public final class HistoryStore: EventStore {
     /// Finished sessions, newest first.
     public private(set) var pastSessions: [StreamSession] = []
-    @ObservationIgnored private let container: NSPersistentContainer
+    @ObservationIgnored let container: NSPersistentContainer
     private var context: NSManagedObjectContext { container.viewContext }
 
     static let modelURL = Bundle.module.url(forResource: "History", withExtension: "momd")

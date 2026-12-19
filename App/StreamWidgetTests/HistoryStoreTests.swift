@@ -41,7 +41,7 @@ final class HistoryStoreTests {
     }
 
     @Test(arguments: ["History", "History 2"])
-    func historyFromEarlierVersionsStillOpens(version: String) throws {
+    func historyFromEarlierVersionsStillOpens(version: String) async throws {
         let models = try #require(HistoryStore.modelURL)
         let model = try #require(NSManagedObjectModel(contentsOf: models.appending(path: "\(version).mom")))
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
@@ -59,10 +59,61 @@ final class HistoryStoreTests {
         try context.save()
         try coordinator.remove(file)
 
-        let events = try open().events(in: id)
+        let store = try open()
+        let events = try store.events(in: id)
         #expect(events.map(\.message) == ["agent", "twitch"])
         #expect(events.map(\.category) == [.project, .community])
         #expect(events.map(\.work) == [nil, nil])
+        for (category, source) in [(StreamEvent.Category.project, "agent"), (.community, "twitch")] {
+            #expect(try await store.search(source, in: category, limit: 10).count == 1)
+            #expect(try await store.search("t", in: category, limit: 10).flatMap(\.events).map(\.message) == [source])
+        }
+    }
+
+    private func sessionWithMessages(in store: HistoryStore) throws -> EventManager {
+        let manager = EventManager(store: store)
+        manager.startSession()
+        try manager.add("Fixing the restore button", source: .agent, author: "claude", work: .bug)
+        try manager.add("does Restore work offline?", source: .twitch, author: "PixelPilot", kind: .chat)
+        try manager.add("100% café time", source: .twitch, author: "mossy_dev", kind: .chat)
+        return manager
+    }
+
+    @Test(arguments: [
+        ("restore", ["does Restore work offline?", "Fixing the restore button"]),
+        ("button FIXING", ["Fixing the restore button"]),
+        ("pixelpilot offline", ["does Restore work offline?"]),
+        ("CAFE", ["100% café time"]),
+        ("0%", ["100% café time"]),
+        ("restore café", []), ("rest*", []), ("  ", [])
+    ])
+    func searchFindsEveryWordInTheTextOrSender(text: String, expected: [String]) async throws {
+        let store = try open()
+        _ = try sessionWithMessages(in: store)
+        #expect(try await store.search(text, limit: 10).flatMap(\.events).map(\.message) == expected)
+    }
+
+    @Test func searchCoversEverySessionNewestFirst() async throws {
+        let store = try open()
+        let older = try addSession(to: store, endedDaysAgo: 3)
+        let newer = try addSession(to: store, endedDaysAgo: 1)
+        let manager = EventManager(store: store)
+        manager.startSession()
+        let removed = try manager.add("Another event", source: .manual)
+        manager.hide([removed.id])
+
+        let matches = try await store.search("event", limit: 10)
+        #expect(matches.map(\.id) == [manager.session?.id, newer.id, older.id])
+        #expect(matches.first?.events.map(\.isHidden) == [true])
+        #expect(try await store.search("event", limit: 2).map(\.id) == [manager.session?.id, newer.id])
+    }
+
+    @Test func searchCanBeLimitedToOneCategory() async throws {
+        let store = try open()
+        _ = try sessionWithMessages(in: store)
+        for (category, author) in [(StreamEvent.Category.project, "claude"), (.community, "PixelPilot")] {
+            #expect(try await store.search("restore", in: category, limit: 10).flatMap(\.events).map(\.author) == [author])
+        }
     }
 
     @Test func testsAreNeverSaved() throws {

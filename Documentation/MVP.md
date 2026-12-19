@@ -95,6 +95,9 @@ Live publication is automatic by default; no approval queue or AI moderation. Le
 
 The native admin window provides live log and chat views, individual removal, log editing, manual log entries, clear each widget independently, pause/hide each widget, and source/user visibility controls. Distinguish overlay-only removal from Twitch-side moderation. Provide emergency Hide Chat in the menu bar. The application owns the authoritative public feed; OBS only captures it.
 
+## Search history
+A search bar in History finds messages by their text or sender across every saved session, including the running one. Every word has to match; case and accents don't matter. Results are grouped by session, newest first, up to 500 messages, and can be limited to Project or Community. Removed messages are included and marked. Choosing a result opens its session at that message.
+
 ## Dock, menu bar and settings
 Stream Widget runs as a regular app in the Dock. It opens the Dashboard at launch, and clicking its Dock icon brings the window back. The menu bar icon stays as a shortcut to session controls. Hiding the app leaves the widget on screen, so it stays on stream.
 
@@ -133,13 +136,9 @@ Let the streamer click a message row in the widget to highlight it, so viewers c
 - Applies to session log rows and, once it exists, the chat widget.
 - Clicking inside the widget currently starts a window drag, so the widget must tell a click from a drag.
 
-### Search history
+### More search filters
 
-Add a search bar to History so past messages can be found by their content.
-
-- Search every saved session at once, including the running one.
-- Show each match with its session and time. Choosing a match opens that session at the message.
-- Consider filters for sender, type of work and pane, which are already saved with each message.
+Let history search filter by sender and type of work, which are already saved with each message.
 
 ### Animated emotes
 
