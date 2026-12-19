@@ -23,34 +23,38 @@ enum EntryPoint {
 
 struct StreamWidgetApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var section = AppSection.dashboard
 
     var body: some Scene {
         MenuBarExtra {
-            StatusMenu(runtime: delegate.runtime)
+            StatusMenu(runtime: delegate.runtime, section: $section)
         } label: {
             StatusIcon(events: delegate.runtime.events)
         }
-        Window("Dashboard", id: Dashboard.windowID) {
-            Dashboard(runtime: delegate.runtime)
+        Window("Stream Widget", id: MainWindow.windowID) {
+            MainWindow(runtime: delegate.runtime, section: $section)
         }
-        .defaultSize(width: 580, height: 620)
+        .defaultSize(width: 860, height: 640)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
-        Window("History", id: HistoryWindow.windowID) {
-            HistoryWindow(history: delegate.runtime.history, events: delegate.runtime.events)
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                SettingsCommand(section: $section)
+            }
         }
-        .defaultSize(width: 760, height: 480)
-        .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(.disabled)
-        Window("Client Access", id: AccessSettings.windowID) {
-            AccessSettings(approvals: delegate.runtime.server.approvals)
+    }
+}
+
+private struct SettingsCommand: View {
+    @Binding var section: AppSection
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Settings…") {
+            section = .settings
+            openWindow(id: MainWindow.windowID)
         }
-        .windowResizability(.contentSize)
-        .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(.disabled)
-        Settings {
-            HistorySettings(history: delegate.runtime.history)
-        }
+        .keyboardShortcut(",")
     }
 }
 

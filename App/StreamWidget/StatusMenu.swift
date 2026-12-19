@@ -12,12 +12,14 @@ struct StatusIcon: View {
 
 struct StatusMenu: View {
     let runtime: Runtime
+    @Binding var section: AppSection
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Button("Show Dashboard") {
-            NSApp.activate()
-            openWindow(id: Dashboard.windowID)
+            section = .dashboard
+            openWindow(id: MainWindow.windowID)
+            MainWindow.bringToFront()
         }
         Divider()
         if runtime.events.session == nil {

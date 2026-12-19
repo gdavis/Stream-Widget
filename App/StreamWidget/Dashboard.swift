@@ -3,28 +3,16 @@ import StreamServer
 import SwiftUI
 
 struct Dashboard: View {
-    static let windowID = "dashboard"
     let runtime: Runtime
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SessionPanel(runtime: runtime)
+            WidgetPanel(widget: runtime.widget)
             ServerPanel(server: runtime.server)
             MilestonePanel(events: runtime.events)
-            AppearancePanel(widget: runtime.widget)
         }
-        .padding(24)
-        .frame(minWidth: 510, minHeight: 560)
-        .toolbar {
-            ToolbarItemGroup {
-                Button("History", systemImage: "clock") { openWindow(id: HistoryWindow.windowID) }
-                Button("Client Access", systemImage: "person.badge.key") { openWindow(id: AccessSettings.windowID) }
-                SettingsLink { Label("Settings", systemImage: "gearshape") }
-            }
-        }
-        .toolbar(removing: .title)
-        .labelStyle(.titleAndIcon)
+        .padding(20)
     }
 }
 
@@ -90,35 +78,19 @@ private struct ServerPanel: View {
     }
 }
 
-private struct AppearancePanel: View {
-    @Bindable var widget: WidgetController
+private struct WidgetPanel: View {
+    let widget: WidgetController
 
     var body: some View {
         GroupBox {
-            VStack(spacing: 12) {
-                HStack {
-                    Text(WidgetController.title).font(.headline)
-                    Spacer()
-                    Button("Show Widget") { widget.show() }
-                    Button("Hide") { widget.hide() }.disabled(!widget.visible)
-                }
-                Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
-                    .toggleStyle(.switch)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Grid(horizontalSpacing: 12, verticalSpacing: 10) {
-                    GridRow {
-                        Text("Opacity").gridColumnAlignment(.leading)
-                        Slider(value: $widget.opacity, in: 0...1).accessibilityLabel("Background opacity")
-                        Text(widget.opacity, format: .percent.precision(.fractionLength(0)))
-                            .gridColumnAlignment(.trailing)
-                    }
-                    GridRow {
-                        Text("Corners")
-                        Slider(value: $widget.radius, in: 0...40).accessibilityLabel("Corner radius")
-                        Text("\(Int(widget.radius)) pt").frame(width: 46, alignment: .trailing)
-                    }
-                }
-                .monospacedDigit()
+            HStack {
+                Label(widget.visible ? "Widget is showing" : "Widget is hidden", systemImage: widget.visible ? "eye" : "eye.slash")
+                    .font(.headline)
+                Spacer()
+                Button("Show Widget") { widget.show() }
+                    .help("Show the widget in front of other windows")
+                Button("Hide Widget") { widget.hide() }
+                    .disabled(!widget.visible)
             }
             .padding(8)
         }

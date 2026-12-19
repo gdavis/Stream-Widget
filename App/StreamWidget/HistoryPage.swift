@@ -2,8 +2,7 @@ import StreamEvents
 import StreamHistory
 import SwiftUI
 
-struct HistoryWindow: View {
-    static let windowID = "history"
+struct HistoryPage: View {
     let history: HistoryModel
     let events: EventManager
     @State private var selection: StreamSession.ID?
@@ -12,7 +11,7 @@ struct HistoryWindow: View {
     private var shown: StreamSession.ID? { selection ?? events.session?.id ?? pastSessions.first?.id }
 
     var body: some View {
-        NavigationSplitView {
+        HStack(spacing: 0) {
             List(selection: Binding { shown } set: { selection = $0 }) {
                 if let current = events.session {
                     Section("Live Now") { SessionRow(session: current).tag(current.id) }
@@ -21,19 +20,21 @@ struct HistoryWindow: View {
                     ForEach(pastSessions) { SessionRow(session: $0).tag($0.id) }
                 }
             }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 220)
-        } detail: {
-            if let shown, shown == events.session?.id || shown == events.events.first?.sessionID {
-                EventList(events: events.events)
-            } else if let shown, let store = history.store {
-                PastEvents(store: store, sessionID: shown)
-            } else if let message = history.errorMessage {
-                ContentUnavailableView("History unavailable", systemImage: "exclamationmark.triangle", description: Text(message))
-            } else {
-                ContentUnavailableView("No sessions yet", systemImage: "clock", description: Text("Start a session to see its messages here."))
+            .frame(width: 200)
+            Divider()
+            Group {
+                if let shown, shown == events.session?.id || shown == events.events.first?.sessionID {
+                    EventList(events: events.events)
+                } else if let shown, let store = history.store {
+                    PastEvents(store: store, sessionID: shown)
+                } else if let message = history.errorMessage {
+                    ContentUnavailableView("History unavailable", systemImage: "exclamationmark.triangle", description: Text(message))
+                } else {
+                    ContentUnavailableView("No sessions yet", systemImage: "clock", description: Text("Start a session to see its messages here."))
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 620, minHeight: 360)
         .onChange(of: events.session?.id) { _, started in
             if started != nil { selection = nil }
         }

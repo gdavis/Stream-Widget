@@ -13,10 +13,11 @@ struct MilestonePanel: View {
                 Label("Milestones", systemImage: "text.justify.leading")
                     .font(.headline)
                 Spacer()
-                Button(selected.count > 1 ? "Remove \(selected.count)" : "Remove", systemImage: "trash") { remove(selected) }
+                Button(selected.count > 1 ? "Remove \(selected.count)" : "Remove", systemImage: "xmark") { remove(selected) }
                     .disabled(selected.isEmpty)
                     .help("Remove the selected milestones from the widget")
-                Button("Clear All") { events.clearFeed() }
+                Button("Clear All", systemImage: "trash", role: .destructive) { events.clearFeed() }
+                    .foregroundStyle(.red)
                     .disabled(events.feed.isEmpty)
                     .help("Remove every milestone from the widget")
             }
@@ -30,7 +31,7 @@ struct MilestonePanel: View {
                 .followsLatest(events.feed)
                 .contextMenu(forSelectionType: StreamEvent.ID.self) { ids in
                     if !ids.isEmpty {
-                        Button("Remove from Widget", systemImage: "trash") { remove(ids) }
+                        Button("Remove from Widget", systemImage: "xmark") { remove(ids) }
                     }
                 }
                 .onDeleteCommand { remove(selected) }

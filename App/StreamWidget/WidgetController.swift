@@ -8,8 +8,14 @@ import SwiftUI
 final class WidgetController {
     static let title = "Overlay"
     private static let alwaysOnTopKey = "WidgetAlwaysOnTop"
-    var opacity = 0.88
-    var radius = 24.0
+    private static let opacityKey = "WidgetOpacity"
+    private static let radiusKey = "WidgetCornerRadius"
+    var opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 0.88 {
+        didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) }
+    }
+    var radius = UserDefaults.standard.object(forKey: radiusKey) as? Double ?? 24 {
+        didSet { UserDefaults.standard.set(radius, forKey: Self.radiusKey) }
+    }
     var isAlwaysOnTop = UserDefaults.standard.bool(forKey: alwaysOnTopKey) {
         didSet {
             UserDefaults.standard.set(isAlwaysOnTop, forKey: Self.alwaysOnTopKey)

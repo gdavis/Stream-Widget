@@ -1,0 +1,60 @@
+import SwiftUI
+
+enum AppSection: CaseIterable, Identifiable {
+    case dashboard, history, clientAccess, settings
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .dashboard: "Dashboard"
+        case .history: "History"
+        case .clientAccess: "Client Access"
+        case .settings: "Settings"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .dashboard: "gauge.with.dots.needle.50percent"
+        case .history: "clock"
+        case .clientAccess: "person.badge.key"
+        case .settings: "gearshape"
+        }
+    }
+}
+
+struct MainWindow: View {
+    static let windowID = "main"
+    let runtime: Runtime
+    @Binding var section: AppSection
+
+    static func bringToFront() {
+        NSApp.activate()
+        guard let window = NSApp.windows.first(where: { $0.identifier?.rawValue == windowID }) else { return }
+        window.collectionBehavior.insert(.moveToActiveSpace)
+        // macOS can ignore the activation request, which would leave the window behind other apps
+        window.orderFrontRegardless()
+        window.makeKey()
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(AppSection.allCases, selection: Binding<AppSection?> { section } set: { section = $0 ?? section }) { item in
+                Label(item.title, systemImage: item.icon)
+            }
+            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
+        } detail: {
+            Group {
+                switch section {
+                case .dashboard: Dashboard(runtime: runtime)
+                case .history: HistoryPage(history: runtime.history, events: runtime.events)
+                case .clientAccess: ClientAccessPage(approvals: runtime.server.approvals)
+                case .settings: SettingsPage(widget: runtime.widget, history: runtime.history)
+                }
+            }
+            .navigationTitle(section.title)
+            .frame(minWidth: 520, minHeight: 480)
+        }
+    }
+}

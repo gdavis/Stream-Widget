@@ -1,14 +1,11 @@
 import SwiftUI
 import StreamServer
 
-struct AccessSettings: View {
-    static let windowID = "clientAccess"
+struct ClientAccessPage: View {
     let approvals: ClientApprovals
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Authorized Clients", systemImage: "person.badge.key")
-                .font(.title2.bold())
             Text("Removing a client disconnects its sessions. It must ask again before publishing.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -52,7 +49,6 @@ struct AccessSettings: View {
             }
         }
         .padding(20)
-        .frame(width: 570, height: 400)
     }
 }
 
