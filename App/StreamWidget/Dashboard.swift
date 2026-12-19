@@ -86,6 +86,10 @@ private struct TwitchPanel: View {
     let twitch: TwitchModel
     @Binding var section: AppSection
 
+    private var needsSettings: Bool {
+        twitch.channel == nil || twitch.status == .channelNotFound || twitch.account.state == .expired
+    }
+
     var body: some View {
         GroupBox {
             HStack {
@@ -94,8 +98,9 @@ private struct TwitchPanel: View {
                     Text("Login expired").foregroundStyle(.orange)
                 }
                 Spacer()
-                Button(twitch.channel == nil ? "Set Up…" : "Change…") { section = .settings }
-                    .help("Choose a Twitch channel in Settings")
+                if needsSettings {
+                    Button(twitch.channel == nil ? "Set Up…" : "Open Settings") { section = .settings }
+                }
             }
             .padding(8)
         }

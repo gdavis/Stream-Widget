@@ -124,7 +124,7 @@ The native admin window provides live log and chat views, individual removal, lo
 A search bar in History finds messages by their text or sender across every saved session, including the running one. Every word has to match; case and accents don't matter. Results are grouped by session, newest first, up to 500 messages, and can be limited to Project or Community. Removed messages are included and marked. Choosing a result opens its session at that message.
 
 ## Dock, menu bar and settings
-Stream Widget runs as a regular app in the Dock. It opens the Dashboard at launch, and clicking its Dock icon brings the window back. The menu bar icon stays as a shortcut to session controls. Hiding the app leaves the widget on screen, so it stays on stream.
+Stream Widget runs as a regular app in the Dock. It opens the Dashboard and the widget at launch, and clicking its Dock icon brings the Dashboard back. Hiding the widget lasts until the next launch or session. The menu bar icon stays as a shortcut to session controls. Hiding the app leaves the widget on screen, so it stays on stream.
 
 Show session state and elapsed time, Vapor/MCP/Twitch connection status, connected agents, Start/End Session, widget open/close and preview controls, pause/hide public feeds, Add Log Entry, dashboard, settings and quit. Configure port, credentials, widget appearance and session behavior. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
 

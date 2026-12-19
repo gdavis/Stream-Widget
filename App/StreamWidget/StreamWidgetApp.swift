@@ -66,6 +66,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
+        runtime.widget.show()
+        // the widget can otherwise cover the window that opens with it
+        MainWindow.bringToFront()
         runtime.server.start()
         runtime.twitch.start()
     }
