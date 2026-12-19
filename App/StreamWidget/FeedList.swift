@@ -7,11 +7,16 @@ struct FeedList: NSViewRepresentable {
     let entries: [StreamEvent]
     let spacing: CGFloat
     let images: ChatImages
+    let spotlight: Spotlight
+    /// A row to keep in place, whatever arrives.
+    let held: StreamEvent.ID?
     /// Whether the list stays on its newest row. Scrolling back turns it off, and setting it returns to the newest row.
     @Binding var isFollowing: Bool
+    /// Whether there are rows below the ones in view while a row is held.
+    @Binding var hasNewer: Bool
 
     func makeCoordinator() -> FeedController {
-        FeedController(spacing: spacing, images: images)
+        FeedController(spacing: spacing, images: images, spotlight: spotlight)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -20,6 +25,8 @@ struct FeedList: NSViewRepresentable {
 
     func updateNSView(_ view: NSScrollView, context: Context) {
         context.coordinator.followingChanged = { isFollowing = $0 }
+        context.coordinator.newerChanged = { hasNewer = $0 }
+        context.coordinator.held = held
         context.coordinator.show(entries)
         if isFollowing { context.coordinator.jumpToLatest() }
     }
@@ -30,7 +37,15 @@ final class FeedController: NSObject {
     private static let slide: TimeInterval = 0.22
     let scrollView: NSScrollView = FeedScrollView()
     var followingChanged: (Bool) -> Void = { _ in }
+    var newerChanged: (Bool) -> Void = { _ in }
+    var held: StreamEvent.ID? {
+        didSet {
+            if oldValue != nil, staysOnLatest { slideToLatest() }
+            if oldValue == nil { reportNewer() }
+        }
+    }
     private let images: ChatImages
+    private let spotlight: Spotlight
     private let layout: FeedLayout
     private let list = FeedCollectionView()
     private lazy var source = makeSource()
@@ -41,16 +56,19 @@ final class FeedController: NSObject {
     private var measuredWidth: CGFloat = 0
     private var isFollowing = true
 
+    private var staysOnLatest: Bool { isFollowing && held == nil }
     private var clip: NSClipView { scrollView.contentView }
     private var bottom: CGFloat { max(0, list.frame.height - clip.bounds.height) }
 
-    init(spacing: CGFloat, images: ChatImages) {
+    init(spacing: CGFloat, images: ChatImages, spotlight: Spotlight) {
         self.images = images
+        self.spotlight = spotlight
         layout = FeedLayout(spacing: spacing)
         super.init()
         layout.rowHeights = { [weak self] in self?.rowHeights(for: $0) ?? [] }
         list.collectionViewLayout = layout
         list.backgroundColors = [.clear]
+        list.rowClicked = { [weak self] in self?.rowClicked(at: $0) }
         list.register(FeedItem.self, forItemWithIdentifier: FeedItem.identifier)
         scrollView.documentView = list
         scrollView.drawsBackground = false
@@ -84,7 +102,7 @@ final class FeedController: NSObject {
         let start = place(in: ids)
         source.apply(snapshot, animatingDifferences: false)
         relayout(keeping: start)
-        if isFollowing, ids.last.map(added.contains) ?? false {
+        if staysOnLatest, ids.last.map(added.contains) ?? false {
             slide(from: start)
             for id in added { fadeIn(id) }
         }
@@ -93,9 +111,24 @@ final class FeedController: NSObject {
     func jumpToLatest() {
         guard !isFollowing else { return }
         isFollowing = true
+        slideToLatest()
+    }
+
+    private func slideToLatest() {
         let start = place(in: order)
         scroll(to: bottom)
         slide(from: start)
+    }
+
+    private func rowClicked(at path: IndexPath) {
+        guard let id = source.itemIdentifier(for: path), let entry = entries[id] else { return }
+        spotlight.show(entry, in: self)
+    }
+
+    /// Where a row is in the widget, or nothing when it's out of view.
+    func frame(of id: StreamEvent.ID) -> CGRect? {
+        guard let view = item(for: id)?.view, view.frame.intersects(clip.bounds), let widget = view.window?.contentView else { return nil }
+        return view.convert(view.bounds, to: widget)
     }
 
     /// Where a visible row sits in the view.
@@ -104,9 +137,10 @@ final class FeedController: NSObject {
         let offset: CGFloat
     }
 
-    /// The first row in view that's also in `ids`.
+    /// The held row, or the first one in view that's also in `ids`.
     private func place(in ids: [StreamEvent.ID]) -> Place? {
         let kept = Set(ids)
+        if let held, kept.contains(held), let top = top(of: held) { return Place(id: held, offset: top - clip.bounds.minY) }
         return layout.layoutAttributesForElements(in: clip.bounds).lazy.compactMap { [source, clip] row in
             guard let path = row.indexPath, let id = source.itemIdentifier(for: path), kept.contains(id) else { return nil }
             return Place(id: id, offset: row.frame.minY - clip.bounds.minY)
@@ -127,11 +161,18 @@ final class FeedController: NSObject {
         list.preparedContentRect = shown
         layout.invalidateLayout()
         list.layoutSubtreeIfNeeded()
-        if isFollowing {
+        if staysOnLatest {
             scroll(to: bottom)
         } else if let place, let top = top(of: place.id) {
             scroll(to: min(max(0, top - place.offset), bottom))
         }
+        reportNewer()
+    }
+
+    private func reportNewer() {
+        guard held != nil else { return }
+        // the list changes while SwiftUI updates its views, when they can't be changed again
+        Task { newerChanged(clip.bounds.minY < bottom - 8) }
     }
 
     /// Plays the move from a row's earlier place to its current one, without laying anything out again.
@@ -186,7 +227,7 @@ final class FeedController: NSObject {
     }
 
     @objc private func sizeChanged() {
-        guard isFollowing else { return }
+        guard staysOnLatest else { return reportNewer() }
         scroll(to: bottom)
     }
 
@@ -203,7 +244,7 @@ final class FeedController: NSObject {
     }
 
     private func row(for entry: StreamEvent) -> FeedRow {
-        FeedRow(entry: entry, images: images) { [weak self] height in
+        FeedRow(entry: entry, images: images, spotlight: spotlight) { [weak self] height in
             // the report arrives during layout, which can't start another one
             Task { self?.heightChanged(height, of: entry.id) }
         }
@@ -224,7 +265,7 @@ final class FeedController: NSObject {
         return source.snapshot().itemIdentifiers.map { id in
             if let height = heights[id] { return height }
             guard let entry = entries[id] else { return 0 }
-            ruler.rootView = FeedRow(entry: entry, images: images)
+            ruler.rootView = FeedRow(entry: entry, images: images, spotlight: spotlight)
             let height = ruler.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
             heights[id] = height
             return height
@@ -292,7 +333,14 @@ private final class FeedScrollView: NSScrollView {
     }
 }
 
-private final class FeedCollectionView: NSCollectionView {
+final class FeedCollectionView: NSCollectionView {
+    var rowClicked: (IndexPath) -> Void = { _ in }
+
+    /// Takes a point in window coordinates.
+    func click(at point: NSPoint) {
+        if let path = indexPathForItem(at: convert(point, from: nil)) { rowClicked(path) }
+    }
+
     override func viewDidEndLiveResize() {
         super.viewDidEndLiveResize()
         collectionViewLayout?.invalidateLayout()
@@ -318,6 +366,7 @@ private final class FeedItem: NSCollectionViewItem {
 private struct FeedRow: View {
     let entry: StreamEvent
     let images: ChatImages
+    let spotlight: Spotlight
     /// Called when the row needs a different height. Without it, the row only takes the space it needs.
     var heightChanged: ((CGFloat) -> Void)?
 
@@ -328,6 +377,7 @@ private struct FeedRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .modifier(WidgetText())
+            .opacity(spotlight.entry?.id == entry.id ? 0 : 1)
             .environment(images)
         if let heightChanged {
             row

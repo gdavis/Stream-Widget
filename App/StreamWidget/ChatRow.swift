@@ -6,6 +6,7 @@ struct ChatRow: View {
     private static let colors: [Color] = [.pink, .orange, .yellow, .green, .mint, .cyan, .blue, .purple]
     let entry: StreamEvent
     @Environment(ChatImages.self) private var images
+    @Environment(\.widgetScale) private var scale
 
     private var color: Color {
         if let chosen = entry.chat?.color.flatMap(Color.init(chatColor:)) { return chosen }
@@ -14,17 +15,23 @@ struct ChatRow: View {
     }
 
     private var badges: [URL] { entry.chat?.badges?.compactMap { images.badges[$0] } ?? [] }
-    private var emotes: [URL] { entry.chat?.emotes.map { ChatImages.emote($0.id) } ?? [] }
+    private var emotes: [String] { entry.chat?.emotes.map(\.id) ?? [] }
 
     private var animations: [URL: EmoteAnimation] {
-        emotes.reduce(into: [:]) { $0[$1] = images.animations[$1] }
+        emotes.map(address).reduce(into: [:]) { $0[$1] = images.animations[$1] }
+    }
+
+    /// The large version for a larger row, once it's downloaded.
+    private func address(of emote: String) -> URL {
+        let large = ChatImages.emote(emote, isLarge: true)
+        return scale > 1 && images.images[large] != nil ? large : ChatImages.emote(emote)
     }
 
     private var name: Text {
         let name = Text(entry.sender).bold().foregroundStyle(color)
-        let pictures = badges.compactMap { images.images[$0] }
+        let pictures = badges.compactMap { images.image($0, scale: scale) }
         if !pictures.isEmpty {
-            return pictures.reversed().reduce(name) { Text("\(Text(Image(nsImage: $1)).baselineOffset(-3)) \($0)") }
+            return pictures.reversed().reduce(name) { Text("\(Text(Image(nsImage: $1)).baselineOffset(-3 * scale)) \($0)") }
         }
         guard let role = entry.chat?.role else { return name }
         return Text("\(Text(Image(systemName: role.icon)).foregroundStyle(role.color)) \(name)")
@@ -37,9 +44,10 @@ struct ChatRow: View {
             case .text(let words):
                 return Text("\(text)\(words)")
             case .emote(let id, let name):
-                guard let image = images.images[ChatImages.emote(id)] else { return Text("\(text)\(name)") }
-                let emote = Text(Image(nsImage: image)).baselineOffset(-5).accessibilityLabel(name)
-                return Text("\(text)\(emote.customAttribute(EmoteAttribute(url: ChatImages.emote(id))))")
+                let url = address(of: id)
+                guard let image = images.image(url, scale: scale) else { return Text("\(text)\(name)") }
+                let emote = Text(Image(nsImage: image)).baselineOffset(-5 * scale).accessibilityLabel(name)
+                return Text("\(text)\(emote.customAttribute(EmoteAttribute(url: url)))")
             }
         }
     }
@@ -48,7 +56,7 @@ struct ChatRow: View {
         content
             .fixedSize(horizontal: false, vertical: true)
             .modifier(Highlight(color: entry.chat?.isHighlighted == true ? Self.highlight : nil))
-            .task { await images.load(emotes, height: 20) }
+            .task { await images.load(emotes.map { ChatImages.emote($0, isLarge: scale > 1) }, height: 20) }
             .task(id: badges) { await images.load(badges, height: 16) }
     }
 

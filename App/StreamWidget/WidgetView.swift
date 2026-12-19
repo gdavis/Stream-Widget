@@ -16,18 +16,36 @@ struct WidgetView: View {
         .padding(.horizontal, 24)
         .padding(.vertical, 20)
         .frame(minWidth: 350, minHeight: 180)
-        .background(Color(red: 0.045, green: 0.066, blue: 0.105).opacity(widget.opacity), in: shape)
+        .background(Color.widget.opacity(widget.opacity), in: shape)
+        .overlay {
+            if let entry = widget.spotlight.entry {
+                let current = events.events.last { $0.id == entry.id && !$0.isHidden }
+                SpotlightView(spotlight: widget.spotlight, entry: current ?? entry, isVisible: current != nil)
+            }
+        }
         .clipShape(shape)
     }
 }
 
 /// The widget's standard text style.
 struct WidgetText: ViewModifier {
+    static let size: CGFloat = 14
+    @Environment(\.widgetScale) private var scale
+
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 14, weight: .medium, design: .monospaced))
+            .font(.system(size: Self.size * scale, weight: .medium, design: .monospaced))
             .foregroundStyle(.white)
     }
+}
+
+extension EnvironmentValues {
+    /// How much larger than usual to draw a widget row.
+    @Entry var widgetScale: CGFloat = 1
+}
+
+extension Color {
+    static let widget = Color(red: 0.045, green: 0.066, blue: 0.105)
 }
 
 private struct WidgetHeader: View {

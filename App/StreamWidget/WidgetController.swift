@@ -29,6 +29,7 @@ final class WidgetController {
     /// The panes to show, in order.
     var categories: [StreamEvent.Category] { showsCommunity ? [.project, .community] : [.project] }
     private(set) var visible = false
+    let spotlight = Spotlight()
     /// The clickable areas inside the widget, in top-left window coordinates. Dragging starts anywhere else.
     @ObservationIgnored var buttonFrames: [StreamEvent.Category: CGRect] = [:] {
         didSet { window?.buttonFrames = Array(buttonFrames.values) }
@@ -84,6 +85,7 @@ final class WidgetController {
         let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(images))
         host.sizingOptions = [.minSize]
         panel.contentView = host
+        panel.clicked = { [weak self] in self?.click(at: $0) }
         if let screen = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(.init(x: screen.maxX - 808, y: screen.midY + 180))
         }
@@ -95,13 +97,23 @@ final class WidgetController {
         window?.orderOut(nil)
         visible = false
     }
+
+    private func click(at point: NSPoint) {
+        guard spotlight.entry == nil else { return spotlight.close() }
+        let view = window?.contentView?.superview?.hitTest(point)
+        let list = sequence(first: view, next: { $0?.superview }).lazy.compactMap { $0 as? FeedCollectionView }.first
+        list?.click(at: point)
+    }
 }
 
 final class WidgetWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     var buttonFrames: [CGRect] = []
+    /// Called with where the mouse was, in window coordinates, when it's pressed and released without dragging.
+    var clicked: (NSPoint) -> Void = { _ in }
     private var dragOffset: NSPoint?
+    private var isDragging = false
 
     override func sendEvent(_ event: NSEvent) {
         switch event.type {
@@ -112,17 +124,21 @@ final class WidgetWindow: NSWindow {
             let point = CGPoint(x: event.locationInWindow.x, y: frame.height - event.locationInWindow.y)
             if interior.contains(event.locationInWindow), !buttonFrames.contains(where: { $0.contains(point) }) {
                 dragOffset = event.locationInWindow
+                isDragging = false
                 return
             }
         case .leftMouseDragged:
             if let offset = dragOffset {
+                isDragging = isDragging || hypot(event.locationInWindow.x - offset.x, event.locationInWindow.y - offset.y) > 3
+                guard isDragging else { return }
                 let point = convertPoint(toScreen: event.locationInWindow)
                 setFrameOrigin(.init(x: point.x - offset.x, y: point.y - offset.y))
                 return
             }
         case .leftMouseUp:
-            if dragOffset != nil {
+            if let offset = dragOffset {
                 dragOffset = nil
+                if !isDragging { clicked(offset) }
                 return
             }
         default:

@@ -7,16 +7,31 @@ struct WidgetFeed: View {
     let entries: [StreamEvent]
     @Environment(ChatImages.self) private var images
     @State private var isFollowing = true
+    @State private var hasNewer = false
+
+    private var held: StreamEvent.ID? {
+        widget.spotlight.entry.flatMap { $0.category == category ? $0.id : nil }
+    }
+
+    private var showsJump: Bool { !isFollowing || (held != nil && hasNewer) }
 
     var body: some View {
-        FeedList(entries: entries, spacing: category == .project ? 14 : 8, images: images, isFollowing: $isFollowing)
+        FeedList(
+            entries: entries,
+            spacing: category == .project ? 14 : 8,
+            images: images,
+            spotlight: widget.spotlight,
+            held: held,
+            isFollowing: $isFollowing,
+            hasNewer: $hasNewer
+        )
             .overlay(alignment: .bottom) {
-                if !isFollowing {
+                if showsJump {
                     JumpButton(widget: widget, category: category) { isFollowing = true }
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.easeOut(duration: 0.18), value: isFollowing)
+            .animation(.easeOut(duration: 0.18), value: showsJump)
     }
 }
 

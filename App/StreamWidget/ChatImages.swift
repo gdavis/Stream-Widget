@@ -15,8 +15,14 @@ final class ChatImages {
     @ObservationIgnored private var loading: Set<URL> = []
 
     /// The address of an emote's animated version, or its still one if it has no other.
-    static func emote(_ id: String) -> URL {
-        emotes.appending(component: id).appending(path: "default/dark/2.0")
+    static func emote(_ id: String, isLarge: Bool = false) -> URL {
+        emotes.appending(component: id).appending(path: isLarge ? "default/dark/3.0" : "default/dark/2.0")
+    }
+
+    func image(_ url: URL, scale: CGFloat) -> NSImage? {
+        guard let image = images[url], scale != 1, let copy = image.copy() as? NSImage else { return images[url] }
+        copy.size = NSSize(width: image.size.width * scale, height: image.size.height * scale)
+        return copy
     }
 
     func load(_ urls: [URL], height: CGFloat) async {

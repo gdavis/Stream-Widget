@@ -17,6 +17,7 @@ struct WidgetRow: View {
 
 private struct ProjectRow: View {
     let entry: StreamEvent
+    @Environment(\.widgetScale) private var scale
     private static let timestamp = Date.VerbatimFormatStyle(
         format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
         timeZone: .current,
@@ -24,15 +25,15 @@ private struct ProjectRow: View {
     )
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            EventIcon(event: entry).frame(width: 22)
-            VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: 10 * scale) {
+            EventIcon(event: entry).frame(width: 22 * scale)
+            VStack(alignment: .leading, spacing: 3 * scale) {
                 Text(entry.message).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
+                HStack(spacing: 8 * scale) {
                     Text(entry.sender).foregroundStyle(entry.style.color).lineLimit(1)
                     Text(entry.timestamp, format: Self.timestamp).foregroundStyle(.white.opacity(0.6))
                 }
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 11 * scale, weight: .medium, design: .monospaced))
             }
         }
     }
@@ -42,12 +43,13 @@ private struct CommunityEventRow: View {
     /// The moments worth noticing mid-stream.
     private static let highlighted: Set<StreamEvent.Kind> = [.raid, .giftedSubscription, .hypeTrain]
     let entry: StreamEvent
+    @Environment(\.widgetScale) private var scale
 
     private var isHighlighted: Bool { Self.highlighted.contains(entry.kind) }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            EventIcon(event: entry).frame(width: 24)
+        HStack(alignment: .firstTextBaseline, spacing: 8 * scale) {
+            EventIcon(event: entry).frame(width: 24 * scale)
             Text(entry.message).bold().fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(isHighlighted ? .white : entry.style.color)

@@ -37,6 +37,13 @@ Stretch goals:
 
 Still to decide: where donations come from, since donation monitoring is currently deferred.
 
+### Highlight a message
+Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It wraps again as it grows, starting from the same line breaks as its row. Clicking again shrinks it back into its row.
+
+- Its pane holds still while the message is open. New messages still arrive, and its **Jump to Latest** button appears behind the open message once there are rows below the view. A pane that was on its latest message catches up when the message closes.
+- A message that's removed, on Twitch or in the Dashboard, leaves the widget at once.
+- Dragging still moves the widget, with or without a message open.
+
 ### Window behavior
 Each widget has a stable capture title, borderless presentation, independent resizing, remembered dimensions and position, configurable background and optional always-on-top behavior. Use adaptive SwiftUI layouts to vary visible row count, typography and metadata based on available space. Share rendering components with native previews. Explore designs using Sketch MCP once configured.
 
@@ -92,7 +99,7 @@ While streaming, keep the browser hidden during sign-in. The approval page shows
 Stretch goals for a later version: ad breaks, shoutouts, goal progress, and votes while a poll or prediction is open.
 
 ## Administration and moderation
-Live publication is automatic by default; no approval queue or AI moderation. Leverage Twitch AutoMod. Provide simple case-insensitive blocked keywords/phrases, blocked users and basic duplicate/flood protection. Reflect Twitch moderation events in the overlay. Optional broadcast delay is off by default. MCP events from authorized agents are published automatically after validation.
+Live publication is automatic by default; no approval queue or AI moderation. Twitch does the filtering, through AutoMod, blocked terms and bans set up on the channel, so the app has no filters of its own. Reflect Twitch moderation events in the overlay. Optional broadcast delay is off by default. MCP events from authorized agents are published automatically after validation.
 
 The native admin window provides live log and chat views, individual removal, log editing, manual log entries, clear each widget independently, pause/hide each widget, and source/user visibility controls. Distinguish overlay-only removal from Twitch-side moderation. Provide emergency Hide Chat in the menu bar. The application owns the authoritative public feed; OBS only captures it.
 
@@ -102,14 +109,14 @@ A search bar in History finds messages by their text or sender across every save
 ## Dock, menu bar and settings
 Stream Widget runs as a regular app in the Dock. It opens the Dashboard at launch, and clicking its Dock icon brings the window back. The menu bar icon stays as a shortcut to session controls. Hiding the app leaves the widget on screen, so it stays on stream.
 
-Show session state and elapsed time, Vapor/MCP/Twitch connection status, connected agents, Start/End Session, widget open/close and preview controls, pause/hide public feeds, Add Log Entry, dashboard, settings and quit. Configure port, credentials, widget appearance, blocked terms/users and session behavior. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
+Show session state and elapsed time, Vapor/MCP/Twitch connection status, connected agents, Start/End Session, widget open/close and preview controls, pause/hide public feeds, Add Log Entry, dashboard, settings and quit. Configure port, credentials, widget appearance and session behavior. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
 
 ## Implementation roadmap
 1. Discovery: inspect authorized Twitch-tvOS project; verify MCP transport and Twitch permissions.
 2. Design and capture spike: Sketch concepts for log/chat/admin; validate native OBS capture before committing to renderer.
 3. Foundation: SwiftUI app, runtime coordinator, domain models, event manager and Core Data schema.
 4. Native widgets: responsive windows, previews, simulator and animated event rows.
-5. Administration: public visibility, clearing, editing, filtering, emergency hide and persistence of moderation state.
+5. Administration: public visibility, clearing, editing, emergency hide and persistence of moderation state.
 6. Vapor/MCP: embedded server, authenticated endpoint, agent tools and reporting conventions; test Claude and Codex.
 7. Twitch: chat, community events and moderation synchronization from a channel name, then an optional login for events only the streamer can see.
 8. Development integrations: manual events first; Git and Xcode build signals where reliable, without delaying core MVP.
@@ -121,21 +128,12 @@ Show session state and elapsed time, Vapor/MCP/Twitch connection status, connect
 - Two independently resizable native widgets can be captured in OBS (or the documented browser fallback if capture validation fails).
 - Authorized agents can create, update and complete tasks; Twitch community events appear in the same chronological log.
 - Chat appears independently and automatically; admin can remove, clear, pause and hide feeds without refreshing or restarting.
-- Blocked content is suppressed; removed entries do not reappear; Twitch deletions are reflected.
+- Removed entries do not reappear; Twitch deletions are reflected.
 - Session history survives restart, credentials are protected, and simulated events enable testing without going live.
 - Service failures are visible and recoverable without bringing down unrelated services.
 
 ## Deferred work
 Independent PayPal donation monitoring (investigate payment flow, API eligibility and notification latency); no donation client or connection status in MVP. Advanced alerts, session recaps, VOD chapter markers, multi-agent visualizations, sophisticated spam analysis, browser renderer unless required, and automatic OBS broadcast detection are future enhancements.
-
-### Highlight a message in the widget
-
-Let the streamer click a message row in the widget to highlight it, so viewers can see which event, chatter or question is being answered.
-
-- Clicking a row highlights it. Clicking the highlighted row again clears the highlight.
-- **Jump to Latest** also clears the highlight.
-- Applies to session log rows and, once it exists, the chat widget.
-- Clicking inside the widget currently starts a window drag, so the widget must tell a click from a drag.
 
 ### More search filters
 
