@@ -59,5 +59,6 @@ struct MainWindow: View {
             .navigationTitle(section.title)
             .frame(minWidth: 520, minHeight: 480)
         }
+        .onDisappear { section = .dashboard }
     }
 }

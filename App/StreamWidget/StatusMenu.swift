@@ -12,15 +12,10 @@ struct StatusIcon: View {
 
 struct StatusMenu: View {
     let runtime: Runtime
-    @Binding var section: AppSection
-    @Environment(\.openWindow) private var openWindow
+    let showDashboard: () -> Void
 
     var body: some View {
-        Button("Show Dashboard") {
-            section = .dashboard
-            openWindow(id: MainWindow.windowID)
-            MainWindow.bringToFront()
-        }
+        Button("Show Dashboard", action: showDashboard)
         Divider()
         if runtime.events.isLive {
             Button("End Session") { runtime.endSession() }

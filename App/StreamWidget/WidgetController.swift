@@ -77,6 +77,8 @@ final class WidgetController {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.level = level
+        // hiding the app would otherwise take the widget off the stream
+        panel.canHide = false
         // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
         panel.collectionBehavior = .managed
         let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(images))

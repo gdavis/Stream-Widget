@@ -12,7 +12,7 @@ A self-contained macOS companion for software development streams. Combine agent
 - Donations are deferred; reserve a donation event type for future independent PayPal integration.
 
 ## Runtime and lifecycle
-A menu bar application owns a runtime coordinator and independently managed services. Launching the app permits configuration and previews. A Start Session action starts or ensures the local server, MCP endpoint, Twitch connection and selected widget windows are running, and begins a new session. Ending a session stops public publication and finalizes history; the app may remain running for configuration. Provide independent service status, start/stop controls, reconnect handling and graceful shutdown. A failed Twitch connection must not disable local widgets or MCP. Starting a session does not itself start an OBS broadcast.
+The app owns a runtime coordinator and independently managed services. Launching the app permits configuration and previews. A Start Session action starts or ensures the local server, MCP endpoint, Twitch connection and selected widget windows are running, and begins a new session. Ending a session stops public publication and finalizes history; the app may remain running for configuration. Provide independent service status, start/stop controls, reconnect handling and graceful shutdown. A failed Twitch connection must not disable local widgets or MCP. Starting a session does not itself start an OBS broadcast.
 
 Bind Vapor to loopback by default, with a configurable port (proposed 8787). Authenticate MCP requests. Keep credentials out of logs and persisted public events.
 
@@ -95,13 +95,15 @@ Live publication is automatic by default; no approval queue or AI moderation. Le
 
 The native admin window provides live log and chat views, individual removal, log editing, manual log entries, clear each widget independently, pause/hide each widget, and source/user visibility controls. Distinguish overlay-only removal from Twitch-side moderation. Provide emergency Hide Chat in the menu bar. The application owns the authoritative public feed; OBS only captures it.
 
-## Menu bar and settings
+## Dock, menu bar and settings
+Stream Widget runs as a regular app in the Dock. It opens the Dashboard at launch, and clicking its Dock icon brings the window back. The menu bar icon stays as a shortcut to session controls. Hiding the app leaves the widget on screen, so it stays on stream.
+
 Show session state and elapsed time, Vapor/MCP/Twitch connection status, connected agents, Start/End Session, widget open/close and preview controls, pause/hide public feeds, Add Log Entry, dashboard, settings and quit. Configure port, credentials, widget appearance, blocked terms/users and session behavior. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
 
 ## Implementation roadmap
 1. Discovery: inspect authorized Twitch-tvOS project; verify MCP transport and Twitch permissions.
 2. Design and capture spike: Sketch concepts for log/chat/admin; validate native OBS capture before committing to renderer.
-3. Foundation: SwiftUI menu bar app, runtime coordinator, domain models, event manager and Core Data schema.
+3. Foundation: SwiftUI app, runtime coordinator, domain models, event manager and Core Data schema.
 4. Native widgets: responsive windows, previews, simulator and animated event rows.
 5. Administration: public visibility, clearing, editing, filtering, emergency hide and persistence of moderation state.
 6. Vapor/MCP: embedded server, authenticated endpoint, agent tools and reporting conventions; test Claude and Codex.
@@ -147,12 +149,9 @@ Play animated emotes in the widget. Today they show as a single still frame.
 - Keep the widget smooth when fast chat shows many animated emotes at once.
 - Stay still when **Reduce Motion** is on.
 
-### Dock icon
+### App icon
 
-Give Stream Widget its own app icon and show it in the Dock, so the streamer can switch to it like any other app. Today it only lives in the menu bar.
-
-- Clicking the Dock icon brings the Dashboard forward.
-- Keep the menu bar icon for quick session controls. It's the secondary way in.
+Design an icon for Stream Widget. The Dock shows macOS's generic app icon until then.
 
 ## Open questions
 Native OBS capture behavior; Swift MCP/Vapor transport integration; target macOS version and final widget visual design. No local repository files have been inspected or modified as part of drafting this specification.
