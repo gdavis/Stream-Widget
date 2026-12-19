@@ -36,6 +36,35 @@ struct EventManagerTests {
         #expect(manager.feed.count == 2)
     }
 
+    @Test func editedTextOutlastsUpdatesFromItsSource() throws {
+        manager.startSession()
+        let task = try manager.publish("Fixing a private name", work: .bug, isTask: true, from: "claude")
+        let commits = try manager.add("Committed to main", source: .git)
+        manager.edit(task.id, message: "Fixing a button", work: .design)
+        manager.edit(commits.id, message: "Committed to main", work: .setup)
+        #expect(manager.feed.map(\.id) == [task.id, commits.id])
+
+        let finished = try manager.updateTask(task.id, message: "Fixed a private name", status: .completed, from: "claude")
+        #expect(finished.message == "Fixing a button")
+        #expect(finished.work == .design)
+        #expect(finished.status == .completed)
+        #expect(try manager.update(commits.id, message: "2 commits to main").message == "2 commits to main")
+    }
+
+    @Test func onlyVisibleProjectMessagesInASessionCanBeEdited() throws {
+        manager.startSession()
+        let chat = try manager.add("Hello", source: .twitch, author: "viewer", kind: .chat)
+        let removed = try manager.add("Removed", source: .manual)
+        let mine = try manager.add("Mine", source: .manual)
+        manager.hide([removed.id])
+        for event in [chat, removed] { manager.edit(event.id, message: "Changed", work: nil) }
+        #expect(manager.events.map(\.message) == ["Hello", "Removed", "Mine"])
+        #expect(manager.canEdit(mine.id))
+        manager.endSession()
+        manager.edit(mine.id, message: "Changed", work: nil)
+        #expect(manager.events.last?.message == "Mine")
+    }
+
     @Test(arguments: [StreamEvent.Status.completed, .failed])
     func aFinishedTaskBecomesTheNewest(status: StreamEvent.Status) throws {
         manager.startSession()

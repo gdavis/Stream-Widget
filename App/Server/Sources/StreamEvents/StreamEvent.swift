@@ -46,7 +46,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
     public let author: String?
     public let kind: Kind
     public let category: Category
-    public let work: Work?
+    public internal(set) var work: Work?
     public let chat: ChatDetails?
     public internal(set) var message: String
     public internal(set) var status: Status?

@@ -14,7 +14,7 @@ A self-contained macOS companion for software development streams. Combine agent
 ## Runtime and lifecycle
 The app owns a runtime coordinator and independently managed services. Launching the app permits configuration and previews. A Start Session action starts or ensures the local server, MCP endpoint, Twitch connection and selected widget windows are running, and begins a new session. Ending a session stops public publication and finalizes history; the app may remain running for configuration. Provide independent service status, start/stop controls, reconnect handling and graceful shutdown. A failed Twitch connection must not disable local widgets or MCP. Starting a session does not itself start an OBS broadcast.
 
-Bind Vapor to loopback by default, with a configurable port (proposed 8787). Authenticate MCP requests. Keep credentials out of logs and persisted public events.
+Bind Vapor to loopback on port 8787. Authenticate MCP requests. Keep credentials out of logs and persisted public events.
 
 ## Widgets
 ### Session log
@@ -118,7 +118,14 @@ Stretch goals for a later version: ad breaks, shoutouts, goal progress, and vote
 ## Administration and moderation
 Live publication is automatic by default; no approval queue or AI moderation. Twitch does the filtering, through AutoMod, blocked terms and bans set up on the channel, so the app has no filters of its own. Reflect Twitch moderation events in the overlay. Optional broadcast delay is off by default. MCP events from authorized agents are published automatically after validation.
 
-The native admin window provides live log and chat views, individual removal, log editing, manual log entries, clear each widget independently, pause/hide each widget, and source/user visibility controls. Distinguish overlay-only removal from Twitch-side moderation. Provide emergency Hide Chat in the menu bar. The application owns the authoritative public feed; OBS only captures it.
+The Dashboard lists the live messages, where the streamer can add, edit and remove them, or clear them all. Removing a message there only takes it off the widget, not off Twitch. The application owns the authoritative public feed; OBS only captures it.
+
+### Edit a message
+Double-clicking a message in the Dashboard, or choosing **Edit…** from its context menu, changes its text and type of work while the session is running.
+
+- Only project messages can be edited, including those from agents, Git and Xcode. Viewers' messages stay as they wrote them, but can be removed.
+- The message changes in place on the widget, without a label saying it was edited. History keeps only the new text.
+- Once its text is edited, later updates from its source don't replace it. A task still shows when it's done or failed, and more commits that share an edited entry don't show.
 
 ## Search history
 A search bar in History finds messages by their text or sender across every saved session, including the running one. Every word has to match; case and accents don't matter. Results are grouped by session, newest first, up to 500 messages, and can be limited to Project or Community. Removed messages are included and marked. Choosing a result opens its session at that message.
@@ -126,14 +133,14 @@ A search bar in History finds messages by their text or sender across every save
 ## Dock, menu bar and settings
 Stream Widget runs as a regular app in the Dock. It opens the Dashboard and the widget at launch, and clicking its Dock icon brings the Dashboard back. Hiding the widget lasts until the next launch or session. The menu bar icon stays as a shortcut to session controls. Hiding the app leaves the widget on screen, so it stays on stream.
 
-Show session state and elapsed time, Vapor/MCP/Twitch connection status, connected agents, Start/End Session, widget open/close and preview controls, pause/hide public feeds, Add Log Entry, dashboard, settings and quit. Configure port, credentials, widget appearance and session behavior. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
+Show session state and elapsed time, Vapor/MCP/Twitch connection status, connected agents, Start/End Session, widget open/close and preview controls, Add Log Entry, dashboard, settings and quit. Configure credentials, widget appearance and session behavior. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
 
 ## Implementation roadmap
 1. Discovery: inspect authorized Twitch-tvOS project; verify MCP transport and Twitch permissions.
 2. Design and capture spike: Sketch concepts for log/chat/admin; validate native OBS capture before committing to renderer.
 3. Foundation: SwiftUI app, runtime coordinator, domain models, event manager and Core Data schema.
 4. Native widgets: responsive windows, previews, simulator and animated event rows.
-5. Administration: public visibility, clearing, editing, emergency hide and persistence of moderation state.
+5. Administration: public visibility, clearing, editing and persistence of moderation state.
 6. Vapor/MCP: embedded server, authenticated endpoint, agent tools and reporting conventions; test Claude and Codex.
 7. Twitch: chat, community events and moderation synchronization from a channel name, then an optional login for events only the streamer can see.
 8. Development integrations: manual events first; Git and Xcode build signals where reliable, without delaying core MVP.
@@ -144,7 +151,7 @@ Show session state and elapsed time, Vapor/MCP/Twitch connection status, connect
 - A single macOS app can start a session, expose MCP and connect to Twitch without separate local processes.
 - Two independently resizable native widgets can be captured in OBS (or the documented browser fallback if capture validation fails).
 - Authorized agents can create, update and complete tasks; Twitch community events appear in the same chronological log.
-- Chat appears independently and automatically; admin can remove, clear, pause and hide feeds without refreshing or restarting.
+- Chat appears independently and automatically; the streamer can remove and clear messages without refreshing or restarting.
 - Removed entries do not reappear; Twitch deletions are reflected.
 - Session history survives restart, credentials are protected, and simulated events enable testing without going live.
 - Service failures are visible and recoverable without bringing down unrelated services.

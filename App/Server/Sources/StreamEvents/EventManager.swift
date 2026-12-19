@@ -29,6 +29,8 @@ public final class EventManager {
     public private(set) var storageError: String?
     static let feedLimit = 200
     @ObservationIgnored private let store: (any EventStore)?
+    /// Events whose text the streamer changed, which keeps it as it is.
+    @ObservationIgnored private var edited: Set<StreamEvent.ID> = []
 
     public init(store: (any EventStore)? = nil) {
         self.store = store
@@ -42,6 +44,7 @@ public final class EventManager {
         if isTesting, !isSimulated { endSession() }
         guard session == nil else { return }
         events.removeAll()
+        edited.removeAll()
         storageError = nil
         let new = StreamSession(isSimulated: isSimulated)
         session = new
@@ -107,7 +110,22 @@ public final class EventManager {
         return event
     }
 
-    /// Changes an event in place. It keeps its position in the feed until it finishes, which makes it the newest. A hidden event stays hidden.
+    /// Whether the streamer can change an event's text. Viewers' messages stay as they wrote them.
+    public func canEdit(_ id: StreamEvent.ID) -> Bool {
+        session != nil && events.contains { $0.id == id && $0.category == .project && !$0.isHidden }
+    }
+
+    /// Changes an event for the streamer. Updates from its source can't replace the new text.
+    public func edit(_ id: StreamEvent.ID, message: String, work: StreamEvent.Work?) {
+        guard canEdit(id) else { return }
+        change { $0.id == id && ($0.message != message || $0.work != work) } to: { event in
+            if event.message != message { edited.insert(id) }
+            event.message = message
+            event.work = work
+        }
+    }
+
+    /// Changes an event in place, except for text the streamer edited. It keeps its position in the feed until it finishes, which makes it the newest. A hidden event stays hidden.
     @discardableResult
     public func update(
         _ id: StreamEvent.ID,
@@ -119,7 +137,7 @@ public final class EventManager {
         var event = events[index]
         let finishes = status == .completed || status == .failed
         let isNewResult = finishes && status != event.status
-        if let message { event.message = message }
+        if let message, !edited.contains(id) { event.message = message }
         if let status { event.status = status }
         if status == .active { event.finishedAt = nil }
         if isNewResult {

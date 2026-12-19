@@ -4,6 +4,7 @@ import SwiftUI
 struct MilestonePanel: View {
     let events: EventManager
     @State private var selection: Set<StreamEvent.ID> = []
+    @State private var editing: StreamEvent?
 
     private var selected: Set<StreamEvent.ID> { selection.intersection(events.feed.map(\.id)) }
 
@@ -31,9 +32,14 @@ struct MilestonePanel: View {
             List(events.feed, selection: $selection) { EventRow(event: $0) }
                 .followsLatest(events.feed)
                 .contextMenu(forSelectionType: StreamEvent.ID.self) { ids in
+                    if let event = editable(ids) {
+                        Button("Edit…", systemImage: "pencil") { editing = event }
+                    }
                     if !ids.isEmpty {
                         Button("Remove from Widget", systemImage: "xmark") { remove(ids) }
                     }
+                } primaryAction: { ids in
+                    editing = editable(ids)
                 }
                 .onDeleteCommand { remove(selected) }
                 .overlay {
@@ -44,6 +50,12 @@ struct MilestonePanel: View {
                 }
                 .clipShape(.rect(cornerRadius: 12))
         }
+        .sheet(item: $editing) { EntryEditor(events: events, event: $0) }
+    }
+
+    private func editable(_ ids: Set<StreamEvent.ID>) -> StreamEvent? {
+        guard ids.count == 1, let event = events.feed.first(where: { ids.contains($0.id) }), events.canEdit(event.id) else { return nil }
+        return event
     }
 
     private func remove(_ ids: Set<StreamEvent.ID>) {
