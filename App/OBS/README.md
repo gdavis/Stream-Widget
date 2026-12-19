@@ -11,7 +11,7 @@ Works with OBS 33.0.3 on macOS. It needs no password, plugin or other software.
 
 ## Install the script
 
-1. Open Stream Widget and choose **Show Widget** from its menu bar menu.
+1. Open Stream Widget, choose **Show Dashboard** from its menu bar icon and click **Show Widget**.
 2. In OBS, choose **Tools → Scripts**.
 3. Click **+**, select `stream-widget.lua` and click **Open**.
 

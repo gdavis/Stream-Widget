@@ -1,0 +1,51 @@
+import StreamEvents
+import SwiftUI
+
+struct MilestonePanel: View {
+    let events: EventManager
+    @State private var selection: Set<StreamEvent.ID> = []
+
+    private var selected: Set<StreamEvent.ID> { selection.intersection(events.feed.map(\.id)) }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Label("Milestones", systemImage: "text.justify.leading")
+                    .font(.headline)
+                Spacer()
+                Button(selected.count > 1 ? "Remove \(selected.count)" : "Remove", systemImage: "trash") { remove(selected) }
+                    .disabled(selected.isEmpty)
+                    .help("Remove the selected milestones from the widget")
+                Button("Clear All") { events.clearFeed() }
+                    .disabled(events.feed.isEmpty)
+                    .help("Remove every milestone from the widget")
+            }
+            if let error = events.storageError {
+                Text("Some of this session isn’t saved to history. \(error)")
+                    .font(.callout)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            List(events.feed, selection: $selection) { EventRow(event: $0) }
+                .followsLatest(events.feed)
+                .contextMenu(forSelectionType: StreamEvent.ID.self) { ids in
+                    if !ids.isEmpty {
+                        Button("Remove from Widget", systemImage: "trash") { remove(ids) }
+                    }
+                }
+                .onDeleteCommand { remove(selected) }
+                .overlay {
+                    if events.feed.isEmpty {
+                        ContentUnavailableView("No milestones yet", systemImage: "terminal",
+                            description: Text("Approved agents can publish while a session is running."))
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 12))
+        }
+    }
+
+    private func remove(_ ids: Set<StreamEvent.ID>) {
+        events.hide(ids)
+        selection.subtract(ids)
+    }
+}

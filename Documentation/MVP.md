@@ -89,5 +89,14 @@ Show session state and elapsed time, Vapor/MCP/Twitch connection status, connect
 ## Deferred work
 Independent PayPal donation monitoring (investigate payment flow, API eligibility and notification latency); no donation client or connection status in MVP. Advanced alerts, session recaps, VOD chapter markers, multi-agent visualizations, sophisticated spam analysis, browser renderer unless required, and automatic OBS broadcast detection are future enhancements.
 
+### Highlight a message in the widget
+
+Let the streamer click a message row in the widget to highlight it, so viewers can see which event, chatter or question is being answered.
+
+- Clicking a row highlights it. Clicking the highlighted row again clears the highlight.
+- **Jump to Latest** also clears the highlight.
+- Applies to session log rows and, once it exists, the chat widget.
+- Clicking inside the widget currently starts a window drag, so the widget must tell a click from a drag.
+
 ## Open questions
 Native OBS capture behavior; reusable Twitch-tvOS components; exact Twitch authorization scopes; Swift MCP/Vapor transport integration; target macOS version and final widget visual design. No local repository files have been inspected or modified as part of drafting this specification.

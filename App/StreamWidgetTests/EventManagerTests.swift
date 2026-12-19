@@ -38,12 +38,12 @@ struct EventManagerTests {
     @Test func updatingAnHiddenEventDoesNotRevealIt() throws {
         manager.startSession()
         let task = try manager.add("Building", source: .build, kind: .task, status: .active)
-        manager.setHidden(true, for: task.id)
+        manager.hide([task.id])
         try manager.update(task.id, message: "Built", status: .completed)
         #expect(manager.feed.isEmpty)
 
-        manager.setHidden(false, for: task.id)
-        #expect(manager.feed.map(\.message) == ["Built"])
+        #expect(manager.events.map(\.message) == ["Built"])
+        #expect(manager.events.map(\.isHidden) == [true])
     }
 
     @Test func eventsFromAnEarlierSessionCannotBeUpdated() throws {
@@ -53,6 +53,14 @@ struct EventManagerTests {
         #expect(throws: EventError.noSession) { try manager.update(old.id, message: "Changed") }
         manager.startSession()
         #expect(throws: EventError.unknownEvent) { try manager.update(old.id, message: "Changed") }
+    }
+
+    @Test func hidingSeveralEventsLeavesTheOthersInOrder() throws {
+        manager.startSession()
+        let added = try (1...5).map { try manager.add("\($0)", source: .agent) }
+        manager.hide([added[1].id, added[3].id])
+        #expect(manager.feed.map(\.message) == ["1", "3", "5"])
+        #expect(manager.events.count == 5)
     }
 
     @Test func clearingHidesTheFeedButKeepsTheSessionsEvents() throws {

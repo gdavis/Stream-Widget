@@ -1,6 +1,12 @@
 import Foundation
 import Observation
 
+@MainActor
+public protocol EventStore {
+    func save(_ session: StreamSession) throws
+    func save(_ events: [StreamEvent]) throws
+}
+
 /// Owns the public feed. Every source adds and changes events here, and views only read the result.
 @MainActor
 @Observable
@@ -12,18 +18,29 @@ public final class EventManager {
     }
     /// The newest visible events, as shown on stream.
     public private(set) var feed: [StreamEvent] = []
+    /// Why part of the current or most recent session couldn’t be saved. Publishing continues regardless.
+    public private(set) var storageError: String?
     static let feedLimit = 200
+    @ObservationIgnored private let store: (any EventStore)?
 
-    public init() {}
+    public init(store: (any EventStore)? = nil) {
+        self.store = store
+    }
 
     public func startSession() {
         guard session == nil else { return }
         events.removeAll()
-        session = StreamSession()
+        storageError = nil
+        let new = StreamSession()
+        session = new
+        persist { try $0.save(new) }
     }
 
     public func endSession() {
+        guard var ended = session else { return }
+        ended.endedAt = .now
         session = nil
+        persist { try $0.save(ended) }
     }
 
     @discardableResult
@@ -39,6 +56,7 @@ public final class EventManager {
             sessionID: session.id, source: source, author: author, kind: kind, message: message, status: status
         )
         events.append(event)
+        persist { try $0.save([event]) }
         return event
     }
 
@@ -55,21 +73,31 @@ public final class EventManager {
         if let message { event.message = message }
         if let status { event.status = status }
         events[index] = event
+        persist { try $0.save([event]) }
         return event
     }
 
-    public func setHidden(_ isHidden: Bool, for id: StreamEvent.ID) {
-        guard let index = events.firstIndex(where: { $0.id == id }) else { return }
-        events[index].isHidden = isHidden
-    }
-
-    /// Hides everything currently in the feed without removing it from the session.
-    public func clearFeed() {
+    /// Takes events off the feed. They stay in the session, marked as hidden.
+    public func hide(_ ids: Set<StreamEvent.ID>) {
+        var changed: [StreamEvent] = []
         events = events.map { event in
+            guard ids.contains(event.id), !event.isHidden else { return event }
             var event = event
             event.isHidden = true
+            changed.append(event)
             return event
         }
+        persist { try $0.save(changed) }
+    }
+
+    public func clearFeed() {
+        hide(Set(events.map(\.id)))
+    }
+
+    private func persist(_ save: (any EventStore) throws -> Void) {
+        guard let store else { return }
+        do { try save(store) }
+        catch { storageError = error.localizedDescription }
     }
 }
 

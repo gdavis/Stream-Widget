@@ -2,6 +2,7 @@ import SwiftUI
 import StreamServer
 
 struct AccessSettings: View {
+    static let windowID = "clientAccess"
     let approvals: ClientApprovals
 
     var body: some View {

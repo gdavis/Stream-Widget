@@ -36,8 +36,20 @@ struct StreamWidgetApp: App {
         .defaultSize(width: 580, height: 620)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
-        Settings {
+        Window("History", id: HistoryWindow.windowID) {
+            HistoryWindow(history: delegate.runtime.history, events: delegate.runtime.events)
+        }
+        .defaultSize(width: 760, height: 480)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        Window("Client Access", id: AccessSettings.windowID) {
             AccessSettings(approvals: delegate.runtime.server.approvals)
+        }
+        .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        Settings {
+            HistorySettings(history: delegate.runtime.history)
         }
     }
 }
@@ -52,6 +64,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        runtime.endSession()
         guard let task = runtime.server.stop() else { return .terminateNow }
         Task {
             await task.value

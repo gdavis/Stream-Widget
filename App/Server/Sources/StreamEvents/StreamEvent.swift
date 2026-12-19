@@ -1,8 +1,15 @@
 import Foundation
 
 public struct StreamSession: Identifiable, Equatable, Sendable {
-    public let id = UUID()
-    public let startedAt = Date.now
+    public let id: UUID
+    public let startedAt: Date
+    public internal(set) var endedAt: Date?
+
+    public init(id: UUID = UUID(), startedAt: Date = .now, endedAt: Date? = nil) {
+        self.id = id
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+    }
 }
 
 public struct StreamEvent: Identifiable, Equatable, Sendable {
@@ -18,14 +25,36 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         case active, completed, failed
     }
 
-    public let id = UUID()
+    public let id: UUID
     public let sessionID: UUID
-    public let timestamp = Date.now
+    public let timestamp: Date
     public let source: Source
     /// The name shown for whoever caused the event, such as an approved agent or a Twitch user.
     public let author: String?
     public let kind: Kind
     public internal(set) var message: String
     public internal(set) var status: Status?
-    public internal(set) var isHidden = false
+    public internal(set) var isHidden: Bool
+
+    public init(
+        id: UUID = UUID(),
+        sessionID: UUID,
+        timestamp: Date = .now,
+        source: Source,
+        author: String? = nil,
+        kind: Kind = .milestone,
+        message: String,
+        status: Status? = nil,
+        isHidden: Bool = false
+    ) {
+        self.id = id
+        self.sessionID = sessionID
+        self.timestamp = timestamp
+        self.source = source
+        self.author = author
+        self.kind = kind
+        self.message = message
+        self.status = status
+        self.isHidden = isHidden
+    }
 }

@@ -5,16 +5,26 @@ import SwiftUI
 struct Dashboard: View {
     static let windowID = "dashboard"
     let runtime: Runtime
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SessionPanel(runtime: runtime)
             ServerPanel(server: runtime.server)
-            History(events: runtime.events)
+            MilestonePanel(events: runtime.events)
             AppearancePanel(widget: runtime.widget)
         }
         .padding(24)
         .frame(minWidth: 510, minHeight: 560)
+        .toolbar {
+            ToolbarItemGroup {
+                Button("History", systemImage: "clock") { openWindow(id: HistoryWindow.windowID) }
+                Button("Client Access", systemImage: "person.badge.key") { openWindow(id: AccessSettings.windowID) }
+                SettingsLink { Label("Settings", systemImage: "gearshape") }
+            }
+        }
+        .toolbar(removing: .title)
+        .labelStyle(.titleAndIcon)
     }
 }
 
@@ -30,7 +40,7 @@ private struct SessionPanel: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("End Session") { runtime.events.endSession() }
+                Button("End Session") { runtime.endSession() }
             } else {
                 Label("No Session Running", systemImage: "record.circle")
                     .font(.title2.bold())
@@ -54,9 +64,6 @@ private struct ServerPanel: View {
                         .frame(width: 8, height: 8)
                     Text("Server \(server.state.rawValue)").font(.headline)
                     Spacer()
-                    SettingsLink {
-                        Label("Client Access", systemImage: "person.badge.key")
-                    }
                     Button(server.state == .listening ? "Stop Server" : "Start Server") {
                         if server.state == .listening { server.stop() } else { server.start() }
                     }
@@ -79,45 +86,6 @@ private struct ServerPanel: View {
                 }
             }
             .padding(8)
-        }
-    }
-}
-
-private struct History: View {
-    let events: EventManager
-
-    var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Label("Milestones", systemImage: "text.justify.leading")
-                    .font(.headline)
-                Spacer()
-                Button("Clear") { events.clearFeed() }
-                    .disabled(events.feed.isEmpty)
-                    .help("Clear the widget. The session keeps its events.")
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(events.feed) { event in
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(event.timestamp, style: .time)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
-                            Text(event.message).textSelection(.enabled)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
-            }
-            .defaultScrollAnchor(.bottom)
-            .overlay {
-                if events.feed.isEmpty {
-                    ContentUnavailableView("No milestones yet", systemImage: "terminal",
-                        description: Text("Approved agents can publish while a session is running."))
-                }
-            }
-            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
         }
     }
 }

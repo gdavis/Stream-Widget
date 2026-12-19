@@ -1,0 +1,102 @@
+import Foundation
+import StreamEvents
+import StreamHistory
+import Testing
+
+@MainActor
+final class HistoryStoreTests {
+    private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    private let day: TimeInterval = 86_400
+
+    deinit { try? FileManager.default.removeItem(at: folder) }
+
+    private func open() throws -> HistoryStore {
+        try HistoryStore(url: folder.appending(path: "History.sqlite"))
+    }
+
+    private func addSession(to store: HistoryStore, endedDaysAgo days: Double?, lasting length: TimeInterval = 3_600) throws -> StreamSession {
+        let end = days.map { Date.now.addingTimeInterval(-$0 * day) }
+        let session = StreamSession(startedAt: (end ?? .now).addingTimeInterval(-length), endedAt: end)
+        try store.save(session)
+        try store.save([StreamEvent(sessionID: session.id, timestamp: session.startedAt, source: .agent, message: "Event")])
+        return session
+    }
+
+    @Test func eventsSurviveARelaunchUnchanged() throws {
+        let manager = EventManager(store: try open())
+        manager.startSession()
+        let id = try #require(manager.session?.id)
+        let task = try manager.add("Building", source: .build, author: "claude", kind: .task, status: .active)
+        try manager.add("Back in five", source: .manual)
+        try manager.update(task.id, message: "Built", status: .completed)
+        manager.endSession()
+
+        let store = try open()
+        #expect(store.pastSessions.map(\.id) == [id])
+        #expect(try store.events(in: id) == manager.events)
+        #expect(manager.storageError == nil)
+    }
+
+    @Test func hiddenAndClearedEventsStayInHistoryAndStayHidden() throws {
+        let manager = EventManager(store: try open())
+        manager.startSession()
+        let id = try #require(manager.session?.id)
+        try manager.add("Cleared", source: .agent)
+        manager.clearFeed()
+        let hidden = try manager.add("Hidden", source: .agent)
+        manager.hide([hidden.id])
+        try manager.add("Visible", source: .agent)
+        #expect(manager.storageError == nil)
+        #expect(try open().events(in: id).map(\.isHidden) == [true, true, false])
+    }
+
+    @Test func aSessionInterruptedByACrashEndsAtItsLastEvent() throws {
+        let manager = EventManager(store: try open())
+        manager.startSession()
+        try manager.add("First", source: .agent)
+        let last = try manager.add("Last", source: .agent)
+
+        let ended = try #require(try open().pastSessions.first?.endedAt)
+        #expect(abs(ended.timeIntervalSince(last.timestamp)) < 0.001)
+    }
+
+    @Test(arguments: [(HistoryRetention.day, 1), (.week, 2), (.month, 3), (.forever, 4)])
+    func retentionKeepsSessionsByWhenTheyEnded(retention: HistoryRetention, kept: Int) throws {
+        let store = try open()
+        let sessions = try [0.5, 6.5, 29.5, 400].map { try addSession(to: store, endedDaysAgo: $0) }
+        #expect(try store.expiredSessionCount(for: retention) == sessions.count - kept)
+
+        try store.deleteExpiredSessions(for: retention)
+        #expect(store.pastSessions == Array(sessions.prefix(kept)))
+        for (index, session) in sessions.enumerated() {
+            #expect(try store.events(in: session.id).count == (index < kept ? 1 : 0))
+        }
+    }
+
+    @Test func aLongSessionIsKeptWhenItEndedRecently() throws {
+        let store = try open()
+        let session = try addSession(to: store, endedDaysAgo: 0.1, lasting: 3 * day)
+        try store.deleteExpiredSessions(for: .day)
+        #expect(store.pastSessions == [session])
+    }
+
+    @Test func theActiveSessionIsNeverDeleted() throws {
+        let store = try open()
+        let active = try addSession(to: store, endedDaysAgo: nil, lasting: 400 * day)
+        try store.deleteExpiredSessions(for: .day)
+        #expect(try store.events(in: active.id).count == 1)
+        #expect(store.pastSessions.isEmpty)
+    }
+
+    @Test func publishingContinuesWhenHistoryCannotSave() throws {
+        struct BrokenStore: EventStore {
+            func save(_ session: StreamSession) throws { throw CocoaError(.fileWriteOutOfSpace) }
+            func save(_ events: [StreamEvent]) throws { throw CocoaError(.fileWriteOutOfSpace) }
+        }
+        let manager = EventManager(store: BrokenStore())
+        manager.startSession()
+        try manager.add("Still live", source: .agent)
+        #expect(manager.feed.map(\.message) == ["Still live"])
+        #expect(manager.storageError != nil)
+    }
+}
