@@ -1,6 +1,6 @@
 # Stream Widget MCP authentication
 
-**Status: built into the Stream Widget app, live testing in progress.** The approval flow works with Claude Code, and saved approvals survive a restart and a rebuild. Codex is untested. See the [checklist](#live-checks).
+**Status: built into the Stream Widget app, live testing in progress.** The approval flow works with Claude Code, and saved approvals survive a restart and a rebuild. Codex connects with a saved approval and publishes, but doesn't show the server's instructions to its model. See the [checklist](#live-checks).
 
 **Goal.** Codex and Claude Code connect without copied tokens or environment variables. Each new client needs one approval from the person at the Mac, and any client can be revoked on its own.
 
@@ -60,6 +60,8 @@ The [Codex](../.codex/config.toml) and [Claude Code](../.mcp.json) project files
 - **Codex** reads the file only in a trusted project. It caches the header for a connection, then runs the helper again after a 401 or 403.
 - **Claude Code** runs the helper after you trust the project and approve the server. It runs the helper on every connection and again after a 401 or 403. The npm version runs under `node`, so it can only use **Allow Once**. Use the native version for a saved approval.
 
+Both files are per project. An agent reports from every project if the server is added to its user configuration instead, and each agent still needs only one approval, because approvals follow the client, not the project. Do that once the app is installed, since a user-wide entry that points at the Debug build breaks everywhere when the build moves. The reporting rules come with the server, in the instructions it sends when an agent connects.
+
 Never run `--mcp-headers` by hand or paste its output, because it prints a token. `--diagnose-client` is safe and prints the detected launch chain.
 
 ## Live checks
@@ -69,7 +71,7 @@ Keep OBS off-air. Use `greet` first, since it does not publish. The dated result
 | Check | Expected | Result |
 | --- | --- | --- |
 | Claude Code connects for the first time | Prompt names `com.anthropic.claude-code`, team `Q6L2SF6YDW` | Passed on reconnect, 2026-12-18. The first attempt timed out before the prompt was answered. |
-| Codex connects for the first time | Prompt names an OpenAI identifier, team `2DC432GLL2` | Pending |
+| Codex connects for the first time | Prompt names an OpenAI identifier, team `2DC432GLL2` | Passed, 2026-12-20. The Codex bundled in the ChatGPT app is named `codex`, team `2DC432GLL2`, and was saved with **Always Allow**. |
 | **Always Allow**, then open a new client session | Connects with no prompt | Passed with Claude Code, 2026-12-18 |
 | Restart the app | Approval remains; client reconnects with a new token | Passed with Claude Code, 2026-12-18 |
 | Rebuild the app, then run it | Approval remains | Passed with Claude Code, 2026-12-18 |
@@ -77,4 +79,7 @@ Keep OBS off-air. Use `greet` first, since it does not publish. The dated result
 | **Allow Once** within 7 seconds, then reconnect | Connects, then prompts again on reconnect | Passed with Claude Code, 2026-12-18 |
 | **Allow Once** after the client times out, then reconnect | Connects once with no second prompt | Passed with Claude Code, 2026-12-18 |
 | Remove one client while two are connected | Only that client loses access | Pending |
+| Claude Code receives the server's instructions | A new session can quote their first sentence without calling a tool | Passed, 2026-12-20. They also arrive when a running session reconnects. |
+| Codex receives the server's instructions | A new session can quote their first sentence without calling a tool | Failed, 2026-12-20. Codex lists the tools and can publish, but doesn't show the instructions to its model. |
+| Codex receives the reporting rules from the tool descriptions | A new session can quote `start_task`'s milestone and retry rules without calling a tool | Passed, 2026-12-20 |
 | Request with no token or a wrong token | HTTP 401 | Passed, 2026-12-18 |

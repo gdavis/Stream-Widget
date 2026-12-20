@@ -6,7 +6,7 @@ typealias ActionHandler = @Sendable (AgentAction) async throws -> StreamEvent
 
 extension Server {
     static func widget(perform: @escaping ActionHandler) async -> Server {
-        let server = Server(name: "stream-widget", version: "0.3.0")
+        let server = Server(name: "stream-widget", version: "0.3.0", instructions: instructions)
         await server.addTool(
             Tool(
                 name: "greet",
@@ -26,10 +26,10 @@ extension Server {
             Tool(
                 name: "log_event",
                 description: """
-                    Publish one short, public development milestone on the live stream. \
+                    Publish one short, public development event on the live stream. \
                     Use start_task instead for work you'll finish later. \
                     Set type to the kind of work it's about, and leave it out if none fits. \
-                    Never include prompts, transcripts, commands, code, personal details or secrets.
+                    \(privacyRule)
                     """,
                 inputSchema: messageSchema
             )
@@ -43,9 +43,10 @@ extension Server {
                 name: "start_task",
                 description: """
                     Show a task you're starting on the live stream, marked as in progress. \
+                    \(milestoneRule) \(retryRule) \
                     Returns its id. Call update_task with that id when it's completed or failed. \
                     Set type to the kind of work it's about, and leave it out if none fits. \
-                    Never include prompts, transcripts, commands, code, personal details or secrets.
+                    \(privacyRule)
                     """,
                 inputSchema: messageSchema
             )
@@ -60,7 +61,8 @@ extension Server {
                 description: """
                     Update a task you started with start_task. \
                     Set status when it's completed or failed, and message to replace its text, such as with the result. \
-                    Never include prompts, transcripts, commands, code, personal details or secrets.
+                    Put the result here instead of calling log_event. \
+                    \(privacyRule)
                     """,
                 inputSchema: [
                     "type": "object",
@@ -86,6 +88,37 @@ extension Server {
         }
         return server
     }
+
+    private static let instructions = """
+        Stream Widget shows the user's development progress to viewers of their live stream. \
+        Nothing is published unless the streamer has started a session in the app.
+        - \(milestoneRule) When you begin a task, call start_task with one sentence about it, \
+        such as "Fixing the restore button."
+        - When the work is done or abandoned, call update_task with its id, status completed or failed, \
+        and the result as the message, such as "Fixed the restore button." Don't log the result again.
+        - Change a running task's message only for a significant blocker or how it was resolved.
+        - Use log_event for a notable result outside a task. Skip routine steps, file reads, small edits and repeats.
+        - \(privacyRule) If no safe summary exists, publish nothing.
+        - \(retryRule) If the server can't be reached, stop using it. \
+        Never retry a failed call, and don't tell the user about reporting failures unless they ask.
+        - Reporting never delays or changes the user's work.
+        """
+
+    private static let milestoneRule = """
+        A task is a milestone: a new commit-sized piece of work, such as a feature, a design or a bug fix, \
+        that isn't a direct continuation of the task in progress. Research and planning for it belong to that task, \
+        and follow-up corrections, review changes and later steps of the same plan stay in it.
+        """
+
+    private static let privacyRule = """
+        Write one original sentence for viewers, at most \(messageLimit) characters. Never include secrets, credentials, \
+        personal details, file paths, code, commands, tool output, conversation text or your reasoning.
+        """
+
+    private static let retryRule = """
+        If a call says no session is running, publish nothing more for that work and don't mention it. \
+        Try again only when you begin your next task.
+        """
 
     private static let messageLimit = 160
     private static let messageProperty: Value = ["type": "string", "minLength": 1, "maxLength": .int(messageLimit)]

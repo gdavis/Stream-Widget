@@ -187,7 +187,7 @@ public enum EventError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .noSession:
-            "No stream session is running, so nothing was published. Don’t retry until the user starts a session."
+            "No stream session is running, so nothing was published. Don’t retry. Try again when you begin your next task."
         case .unknownEvent:
             "That event isn’t part of the current session, so nothing was changed."
         }
