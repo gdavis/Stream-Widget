@@ -9,7 +9,6 @@ struct Dashboard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             SessionPanel(runtime: runtime)
-            WidgetPanel(widget: runtime.widget)
             TwitchPanel(twitch: runtime.twitch, section: $section)
             ServerPanel(server: runtime.server)
             MilestonePanel(events: runtime.events)
@@ -101,25 +100,6 @@ private struct TwitchPanel: View {
                 if needsSettings {
                     Button(twitch.channel == nil ? "Set Up…" : "Open Settings") { section = .settings }
                 }
-            }
-            .padding(8)
-        }
-    }
-}
-
-private struct WidgetPanel: View {
-    let widget: WidgetController
-
-    var body: some View {
-        GroupBox {
-            HStack {
-                Label(widget.visible ? "Widget is showing" : "Widget is hidden", systemImage: widget.visible ? "eye" : "eye.slash")
-                    .font(.headline)
-                Spacer()
-                Button("Show Widget") { widget.show() }
-                    .help("Show the widget in front of other windows")
-                Button("Hide Widget") { widget.hide() }
-                    .disabled(!widget.visible)
             }
             .padding(8)
         }

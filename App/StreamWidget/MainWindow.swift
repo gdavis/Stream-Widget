@@ -59,6 +59,23 @@ struct MainWindow: View {
             .navigationTitle(section.title)
             .frame(minWidth: 520, minHeight: 480)
         }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                WidgetToggle(widget: runtime.widget)
+            }
+        }
         .onDisappear { section = .dashboard }
+    }
+}
+
+private struct WidgetToggle: View {
+    let widget: WidgetController
+
+    var body: some View {
+        let title: LocalizedStringKey = widget.visible ? "Hide Widget" : "Show Widget"
+        Toggle(isOn: Binding { widget.visible } set: { $0 ? widget.show() : widget.hide() }) {
+            Label(title, systemImage: widget.visible ? "eye" : "eye.slash")
+        }
+        .help(title)
     }
 }

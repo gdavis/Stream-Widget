@@ -16,6 +16,11 @@ struct StatusMenu: View {
 
     var body: some View {
         Button("Show Dashboard", action: showDashboard)
+        if runtime.widget.visible {
+            Button("Hide Widget") { runtime.widget.hide() }
+        } else {
+            Button("Show Widget") { runtime.widget.show() }
+        }
         Divider()
         if runtime.events.isLive {
             Button("End Session") { runtime.endSession() }
