@@ -55,12 +55,12 @@ The target uses automatic signing with the project's development team, hardened 
 
 ## Client configuration
 
-The [Codex](../.codex/config.toml) and [Claude Code](../.mcp.json) project files run the helper from this Mac's Xcode Debug build. **Integrations → Copy Helper Command** gives the command for the running build. The helper and the app must be signed by the same team. Moving the project folder changes the build path.
+Each agent has the server in its user configuration, so it can report from every project, and still needs only one approval, because approvals follow the client, not the project. The repository has no project configuration for the server. Both entries run the helper from this Mac's Xcode Debug build, so they need updating if that build moves, and again once the app is installed. **Integrations → Copy Helper Command** gives the command for the running build. The helper and the app must be signed by the same team.
 
-- **Codex** reads the file only in a trusted project. It caches the header for a connection, then runs the helper again after a 401 or 403.
-- **Claude Code** runs the helper after you trust the project and approve the server. It runs the helper on every connection and again after a 401 or 403. The npm version runs under `node`, so it can only use **Allow Once**. Use the native version for a saved approval.
+- **Codex:** a `[mcp_servers.stream_widget]` table in `~/.codex/config.toml` with `url` and `http_headers_helper`. It caches the header for a connection, then runs the helper again after a 401 or 403.
+- **Claude Code:** add it with `claude mcp add-json --scope user stream_widget '{"type":"http","url":"http://127.0.0.1:8787/mcp","headersHelper":"…"}'`. It runs the helper on every connection and again after a 401 or 403. The npm version runs under `node`, so it can only use **Allow Once**. Use the native version for a saved approval.
 
-Both files are per project. An agent reports from every project if the server is added to its user configuration instead, and each agent still needs only one approval, because approvals follow the client, not the project. Do that once the app is installed, since a user-wide entry that points at the Debug build breaks everywhere when the build moves. The reporting rules come with the server, in the instructions it sends when an agent connects.
+The reporting rules come with the server, in the instructions it sends when an agent connects.
 
 Never run `--mcp-headers` by hand or paste its output, because it prints a token. `--diagnose-client` is safe and prints the detected launch chain.
 
