@@ -44,6 +44,8 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
     public let source: Source
     /// The name shown for whoever caused the event, such as an approved agent or a Twitch user.
     public let author: String?
+    /// The project's folder name, so viewers can tell projects apart, such as for an agent, a commit or a build.
+    public let project: String?
     public let kind: Kind
     public let category: Category
     public internal(set) var work: Work?
@@ -59,6 +61,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         timestamp: Date = .now,
         source: Source,
         author: String? = nil,
+        project: String? = nil,
         kind: Kind = .milestone,
         category: Category? = nil,
         work: Work? = nil,
@@ -73,6 +76,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         self.timestamp = timestamp
         self.source = source
         self.author = author
+        self.project = project
         self.kind = kind
         self.category = category ?? (source == .twitch ? .community : .project)
         self.work = work

@@ -31,6 +31,9 @@ private struct ProjectRow: View {
                 Text(entry.message).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8 * scale) {
                     Text(entry.sender).foregroundStyle(entry.style.color).lineLimit(1)
+                    if let project = entry.project {
+                        Text(project).foregroundStyle(.white.opacity(0.8)).lineLimit(1)
+                    }
                     Text(entry.timestamp, format: Self.timestamp).foregroundStyle(.white.opacity(0.6))
                     TaskStatus(event: entry).lineLimit(1)
                 }

@@ -64,10 +64,13 @@ public final class EventManager {
     }
 
     /// Adds an agent's milestone, or a task it will report on. Agents can't publish into a test.
-    public func publish(_ message: String, work: StreamEvent.Work? = nil, isTask: Bool = false, from agent: String) throws -> StreamEvent {
+    public func publish(
+        _ message: String, work: StreamEvent.Work? = nil, project: String? = nil, isTask: Bool = false, from agent: String
+    ) throws -> StreamEvent {
         guard isLive else { throw EventError.noSession }
         return try add(
-            message, source: .agent, author: agent, kind: isTask ? .task : .milestone, work: work, status: isTask ? .active : nil
+            message, source: .agent, author: agent, project: project, kind: isTask ? .task : .milestone, work: work,
+            status: isTask ? .active : nil
         )
     }
 
@@ -96,6 +99,7 @@ public final class EventManager {
         _ message: String,
         source: StreamEvent.Source,
         author: String? = nil,
+        project: String? = nil,
         kind: StreamEvent.Kind = .milestone,
         work: StreamEvent.Work? = nil,
         chat: ChatDetails? = nil,
@@ -103,7 +107,8 @@ public final class EventManager {
     ) throws -> StreamEvent {
         guard let session else { throw EventError.noSession }
         let event = StreamEvent(
-            sessionID: session.id, source: source, author: author, kind: kind, work: work, chat: chat, message: message, status: status
+            sessionID: session.id, source: source, author: author, project: project, kind: kind, work: work, chat: chat,
+            message: message, status: status
         )
         events.append(event)
         persist { try $0.save([event]) }

@@ -18,7 +18,7 @@ struct EventRow: View {
                 Text("Removed").font(.caption).foregroundStyle(.secondary)
             }
             TaskStatus(event: event).font(.caption)
-            Text("\(Text(event.category.title)) · \(event.sender)").font(.caption).foregroundStyle(.secondary)
+            Text("\(Text(event.category.title)) · \(event.origin)").font(.caption).foregroundStyle(.secondary)
         }
     }
 }

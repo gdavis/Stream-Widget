@@ -14,8 +14,8 @@ public enum ServerEvent: Sendable {
 
 /// Something an agent asks to show on stream.
 public enum AgentAction: Sendable {
-    case log(String, StreamEvent.Work?)
-    case startTask(String, StreamEvent.Work?)
+    case log(String, StreamEvent.Work?, project: String?)
+    case startTask(String, StreamEvent.Work?, project: String?)
     case updateTask(UUID, message: String?, status: StreamEvent.Status?)
 }
 

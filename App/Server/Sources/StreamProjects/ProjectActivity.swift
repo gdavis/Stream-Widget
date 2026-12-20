@@ -4,8 +4,9 @@ import Foundation
 public enum ProjectActivity: Equatable, Sendable {
     /// A new commit. The branch is missing when none is checked out.
     case commit(folder: URL, branch: String?)
-    /// A finished build. Its folder is where Xcode keeps the build, which differs for each copy of a project.
-    case build(folder: URL, scheme: String, result: BuildResult)
+    /// A finished build. Its folder is where Xcode keeps the build, which differs for each copy of a project,
+    /// and its project is the watched folder that the copy belongs to.
+    case build(folder: URL, project: URL, scheme: String, result: BuildResult)
 }
 
 public enum BuildResult: Equatable, Sendable {

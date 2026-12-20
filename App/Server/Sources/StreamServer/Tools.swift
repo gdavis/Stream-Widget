@@ -29,13 +29,13 @@ extension Server {
                     Publish one short, public development event on the live stream. \
                     Use start_task instead for work you'll finish later. \
                     Set type to the kind of work it's about, and leave it out if none fits. \
-                    \(privacyRule)
+                    \(projectRule) \(privacyRule)
                     """,
                 inputSchema: messageSchema
             )
         ) { arguments, _ in
-            let (message, work) = try message(arguments)
-            let event = try await perform(.log(message, work))
+            let (message, work, project) = try message(arguments)
+            let event = try await perform(.log(message, work, project: project))
             return .text("\(event.timestamp.ISO8601Format())  \(event.message)")
         }
         await server.addTool(
@@ -46,13 +46,13 @@ extension Server {
                     \(milestoneRule) \(retryRule) \
                     Returns its id. Call update_task with that id when it's completed or failed. \
                     Set type to the kind of work it's about, and leave it out if none fits. \
-                    \(privacyRule)
+                    \(projectRule) \(privacyRule)
                     """,
                 inputSchema: messageSchema
             )
         ) { arguments, _ in
-            let (message, work) = try message(arguments)
-            let event = try await perform(.startTask(message, work))
+            let (message, work, project) = try message(arguments)
+            let event = try await perform(.startTask(message, work, project: project))
             return .text("Started task \(event.id.uuidString). Call update_task with this id when it's completed or failed.")
         }
         await server.addTool(
@@ -93,7 +93,7 @@ extension Server {
         Stream Widget shows the user's development progress to viewers of their live stream. \
         Nothing is published unless the streamer has started a session in the app.
         - \(milestoneRule) When you begin a task, call start_task with one sentence about it, \
-        such as "Fixing the restore button."
+        such as "Fixing the restore button." \(projectRule)
         - When the work is done or abandoned, call update_task with its id, status completed or failed, \
         and the result as the message, such as "Fixed the restore button." Don't log the result again.
         - Change a running task's message only for a significant blocker or how it was resolved.
@@ -115,24 +115,37 @@ extension Server {
         personal details, file paths, code, commands, tool output, conversation text or your reasoning.
         """
 
+    private static let projectRule = """
+        Set project to the name of the repository's main folder, such as "Stream-Widget", even in a worktree, \
+        so viewers can tell projects apart.
+        """
+
     private static let retryRule = """
         If a call says no session is running, publish nothing more for that work and don't mention it. \
         Try again only when you begin your next task.
         """
 
     private static let messageLimit = 160
+    private static let projectLimit = 60
     private static let messageProperty: Value = ["type": "string", "minLength": 1, "maxLength": .int(messageLimit)]
     private static let messageSchema: Value = [
         "type": "object",
-        "properties": ["message": messageProperty, "type": ["type": "string", "enum": choices(StreamEvent.Work.self)]],
+        "properties": [
+            "message": messageProperty,
+            "type": ["type": "string", "enum": choices(StreamEvent.Work.self)],
+            "project": ["type": "string", "minLength": 1, "maxLength": .int(projectLimit)]
+        ],
         "required": ["message"],
         "additionalProperties": false
     ]
 
-    private static func message(_ arguments: [String: Value]) throws -> (String, StreamEvent.Work?) {
+    private static func message(_ arguments: [String: Value]) throws -> (String, StreamEvent.Work?, String?) {
         var arguments = arguments
         let work = try arguments.removeValue(forKey: "type").map { try choice($0, key: "type", of: StreamEvent.Work.self) }
-        return (try singleLine(arguments, key: "message", limit: messageLimit), work)
+        let project = try arguments.removeValue(forKey: "project").map {
+            try singleLine(["project": $0], key: "project", limit: projectLimit)
+        }
+        return (try singleLine(arguments, key: "message", limit: messageLimit), work, project)
     }
 
     private static func choices<Choice: CaseIterable & RawRepresentable<String>>(_ type: Choice.Type) -> Value {

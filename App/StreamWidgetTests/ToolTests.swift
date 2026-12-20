@@ -13,8 +13,10 @@ final class ToolTests {
         let server = await Server.widget { [manager] action in
             try await MainActor.run {
                 switch action {
-                case .log(let message, let work): try manager.publish(message, work: work, from: "claude")
-                case .startTask(let message, let work): try manager.publish(message, work: work, isTask: true, from: "claude")
+                case .log(let message, let work, let project):
+                    try manager.publish(message, work: work, project: project, from: "claude")
+                case .startTask(let message, let work, let project):
+                    try manager.publish(message, work: work, project: project, isTask: true, from: "claude")
                 case .updateTask(let id, let message, let status): try manager.updateTask(id, message: message, status: status, from: "claude")
                 }
             }
@@ -32,6 +34,14 @@ final class ToolTests {
         _ = try await client.callTool(name: "log_event", arguments: ["message": "No type"])
         #expect(manager.events.map(\.work) == [.bug, nil])
         #expect(manager.events.map(\.message) == ["Fixing the restore button", "No type"])
+    }
+
+    @Test func agentsCanNameTheirProject() async throws {
+        let client = try await connect()
+        _ = try await client.callTool(name: "log_event", arguments: ["message": "Fixing the restore button", "project": "Stream-Widget"])
+        _ = try await client.callTool(name: "start_task", arguments: ["message": "Building the settings page", "project": "Stream-Widget"])
+        _ = try await client.callTool(name: "log_event", arguments: ["message": "No project"])
+        #expect(manager.events.map(\.project) == ["Stream-Widget", "Stream-Widget", nil])
     }
 
     @Test func aTaskCanBeUpdatedWithTheIDItReturns() async throws {
@@ -67,8 +77,8 @@ final class ToolTests {
     @Test func tasksStopWhenTheirAgentDisconnects() async throws {
         manager.startSession()
         let router = try await SessionRouter { [manager] action in
-            guard case .startTask(let message, let work) = action else { throw CancellationError() }
-            return try manager.publish(message, work: work, isTask: true, from: "claude")
+            guard case .startTask(let message, let work, let project) = action else { throw CancellationError() }
+            return try manager.publish(message, work: work, project: project, isTask: true, from: "claude")
         } report: { [manager] event in
             if case .abandoned(let tasks) = event { manager.abandon(tasks) }
         }
@@ -103,6 +113,8 @@ final class ToolTests {
         ["message": "Hello", "type": "party"],
         ["message": "Hello", "type": 3],
         ["message": "Hello", "category": "community"],
+        ["message": "Hello", "project": "Stream\nWidget"],
+        ["message": "Hello", "project": 3],
         ["type": "bug"]
     ] as [[String: Value]])
     func anythingElseIsRejected(arguments: [String: Value]) async throws {

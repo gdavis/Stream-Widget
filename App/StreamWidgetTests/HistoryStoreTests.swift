@@ -27,7 +27,7 @@ final class HistoryStoreTests {
         let manager = EventManager(store: try open())
         manager.startSession()
         let id = try #require(manager.session?.id)
-        let task = try manager.add("Building", source: .build, author: "claude", kind: .task, status: .active)
+        let task = try manager.add("Building", source: .build, author: "claude", project: "Stream-Widget", kind: .task, status: .active)
         let mine = try manager.add("Fixing a private name", source: .manual, work: .bug)
         manager.edit(mine.id, message: "Fixing the restore button", work: .design)
         let chat = ChatDetails(color: "#1E90FF", role: .vip, badges: ["vip/1"], emotes: [.init(id: "25", start: 0, end: 4)], isHighlighted: true)
@@ -41,7 +41,7 @@ final class HistoryStoreTests {
         #expect(manager.storageError == nil)
     }
 
-    @Test(arguments: ["History", "History 2", "History 3"])
+    @Test(arguments: ["History", "History 2", "History 3", "History 4"])
     func historyFromEarlierVersionsStillOpens(version: String) async throws {
         let models = try #require(HistoryStore.modelURL)
         let model = try #require(NSManagedObjectModel(contentsOf: models.appending(path: "\(version).mom")))

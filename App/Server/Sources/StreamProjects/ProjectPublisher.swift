@@ -16,6 +16,7 @@ public final class ProjectPublisher {
 
     private struct Build: Hashable {
         let folder: URL
+        let project: URL
         let scheme: String
     }
 
@@ -41,7 +42,7 @@ public final class ProjectPublisher {
         }
         switch activity {
         case .commit(let folder, let name): addCommit(to: Branch(folder: folder, name: name))
-        case .build(let folder, let scheme, let result): finish(Build(folder: folder, scheme: scheme), result)
+        case .build(let folder, let project, let scheme, let result): finish(Build(folder: folder, project: project, scheme: scheme), result)
         }
     }
 
@@ -52,7 +53,7 @@ public final class ProjectPublisher {
             group.count += 1
             commits[branch] = group
             _ = try? events.update(group.event.id, message: "\(group.count) commits\(target)")
-        } else if let event = try? events.add("Committed\(target)", source: .git) {
+        } else if let event = try? events.add("Committed\(target)", source: .git, project: branch.folder.lastPathComponent) {
             commits[branch] = CommitGroup(event: event)
         }
     }
@@ -62,14 +63,14 @@ public final class ProjectPublisher {
         switch result {
         case .succeeded:
             guard failures.removeValue(forKey: build) != nil else { return }
-            _ = try? events.add("\(build.scheme) build fixed", source: .build)
+            _ = try? events.add("\(build.scheme) build fixed", source: .build, project: build.project.lastPathComponent)
         case .failed(let errors):
             let details = errors == 0 ? "" : " with \(errors) \(errors == 1 ? "error" : "errors")"
             let message = "\(build.scheme) build failed\(details)"
             if let id = failures[build] {
                 _ = try? events.update(id, message: message)
             } else {
-                failures[build] = try? events.add(message, source: .build).id
+                failures[build] = try? events.add(message, source: .build, project: build.project.lastPathComponent).id
             }
         }
     }

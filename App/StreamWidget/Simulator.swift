@@ -15,6 +15,7 @@ final class Simulator {
         let choice: Choice
         let source: StreamEvent.Source
         var author: String?
+        var project: String?
         var kind = StreamEvent.Kind.milestone
         var work: StreamEvent.Work?
         var chat: ChatDetails?
@@ -28,14 +29,21 @@ final class Simulator {
         }
 
         static func project(
-            _ style: EventStyle, _ source: StreamEvent.Source, author: String? = nil, work: StreamEvent.Work? = nil, _ message: String
+            _ style: EventStyle, _ source: StreamEvent.Source, author: String? = nil, project: String? = nil, work: StreamEvent.Work? = nil,
+            _ message: String
         ) -> Self {
-            Self(choice: Choice(name: style.name.capitalized, style: style), source: source, author: author, work: work, message: message)
+            Self(
+                choice: Choice(name: style.name.capitalized, style: style), source: source, author: author, project: project, work: work,
+                message: message
+            )
         }
 
-        static func task(_ name: String, author: String, work: StreamEvent.Work, _ message: String, result: Result) -> Self {
+        static func task(
+            _ name: String, author: String, project: String, work: StreamEvent.Work, _ message: String, result: Result
+        ) -> Self {
             Self(
-                choice: Choice(name: name, style: .agent(nil)), source: .agent, author: author, kind: .task, work: work, result: result, message: message
+                choice: Choice(name: name, style: .agent(nil)), source: .agent, author: author, project: project, kind: .task, work: work,
+                result: result, message: message
             )
         }
 
@@ -53,22 +61,22 @@ final class Simulator {
     static let projectChoices = choices { $0.source != .twitch }
     static let communityChoices = choices { $0.source == .twitch }
     private static let samples: [Sample] = [
-        .project(.claude, .agent, author: "claude", work: .feature, "Building the two-pane widget layout"),
-        .project(.git, .git, "Committed to feature/session-log"),
+        .project(.claude, .agent, author: "claude", project: "Stream-Widget", work: .feature, "Building the two-pane widget layout"),
+        .project(.git, .git, project: "Stream-Widget", "Committed to feature/session-log"),
         .task(
-            "Task that finishes", author: "claude", work: .bug, "Fixing the restore button",
+            "Task that finishes", author: "claude", project: "Stream-Widget", work: .bug, "Fixing the restore button",
             result: .init(status: .completed, message: "Fixed the restore button")
         ),
-        .project(.codex, .agent, author: "codex", work: .bug, "Fixing timestamps that drift after midnight"),
+        .project(.codex, .agent, author: "codex", project: "Website", work: .bug, "Fixing timestamps that drift after midnight"),
         .project(.me, .manual, "Taking five, back soon"),
-        .project(.build, .build, "StreamWidget build failed with 2 errors"),
-        .project(.claude, .agent, author: "claude", work: .test, "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
-        .project(.codex, .agent, author: "codex", work: .refactor, "Simplifying how messages are stored"),
+        .project(.build, .build, project: "Stream-Widget", "StreamWidget build failed with 2 errors"),
+        .project(.claude, .agent, author: "claude", project: "Stream-Widget", work: .test, "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
+        .project(.codex, .agent, author: "codex", project: "Website", work: .refactor, "Simplifying how messages are stored"),
         .project(.me, .manual, work: .design, "Next up: the settings page"),
-        .project(.build, .build, "StreamWidget build fixed"),
-        .project(.git, .git, "3 commits to main"),
+        .project(.build, .build, project: "Stream-Widget", "StreamWidget build fixed"),
+        .project(.git, .git, project: "Stream-Widget", "3 commits to main"),
         .task(
-            "Task that fails", author: "codex", work: .performance, "Speeding up the history search",
+            "Task that fails", author: "codex", project: "Website", work: .performance, "Speeding up the history search",
             result: .init(status: .failed, message: "The faster history search missed some messages")
         ),
         .chat(from: "pixelpilot", details: ChatDetails(color: "#1E90FF", role: .subscriber, badges: ["subscriber/0"]), "hey, just got here! what are we building?"),
@@ -149,7 +157,7 @@ final class Simulator {
         let sample = queue.remove(at: index)
         queue.append(sample)
         let event = try? events.add(
-            sample.message, source: sample.source, author: sample.author, kind: sample.kind, work: sample.work, chat: sample.chat,
+            sample.message, source: sample.source, author: sample.author, project: sample.project, kind: sample.kind, work: sample.work, chat: sample.chat,
             status: sample.result == nil ? nil : .active
         )
         guard let event, let result = sample.result else { return }

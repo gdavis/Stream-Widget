@@ -29,7 +29,9 @@ This replaces the single mixed log and the separate chat widget described above:
 - **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
 - **Community:** live chat, subs, gifted subs, raids, cheers, and eventually follows and donations. It can be hidden in Settings. Messages show in full, like in Twitch chat, unless Settings limits them to between 1 and 10 lines.
 
-Every event has a category, `project` or `community`, named for what it's about rather than how long it lasts. The app sets it from the event's source. Agents send only a type of work (`feature`, `bug`, `refactor`, `design`, `test`, `docs`, `performance` or `setup`), so they can't post something that looks like it came from a viewer.
+Every event has a category, `project` or `community`, named for what it's about rather than how long it lasts. The app sets it from the event's source. Agents send only a type of work (`feature`, `bug`, `refactor`, `design`, `test`, `docs`, `performance` or `setup`) and a project, so they can't post something that looks like it came from a viewer.
+
+Project entries show the project they're about beside their sender, so viewers can tell repositories apart when several are active. Agents set it to the repository's main folder name, and Git and Xcode entries use the name of the watched folder, so the same project reads the same from every source.
 
 Stretch goals:
 - More categories, such as `activity` for small progress updates. Agents would then choose the category, but never a pane, so the layout can change without changing the agents.
@@ -40,7 +42,7 @@ Still to decide: where donations come from, since donation monitoring is current
 ### Agent tasks
 A task is one row in the project pane from start to finish, instead of a new row for every update.
 
-- Beside its sender and start time, the row says **working**, then **done in 12m** or **failed**.
+- Beside its sender, project and start time, the row says **working**, then **done in 12m** or **failed**.
 - It keeps its place while the task runs. When the task finishes, the row moves to the bottom, so viewers don't miss the result.
 - An agent can only change its own tasks. A task removed in the Dashboard stays removed.
 - **working** goes away when the session ends or the agent disconnects. A connection that drops without closing counts as disconnected after 30 minutes, and agents that don't keep one open only stop with the session. If the agent reports on the task again, it picks up where it left off.
@@ -53,7 +55,7 @@ The app picks these up itself, by reading files that Git and Xcode already write
 - The streamer picks which project folders to watch. A folder covers its repository, that repository's worktrees, and any Xcode project inside them.
 - Commit messages are never shown or saved. A commit only shows its branch: "Committed to main". More commits to that branch within 5 minutes share the entry: "3 commits to main". Amended commits, rebases and merges that only move the branch forward aren't counted.
 - For builds, only failures and the first success after one are shown, since agents build often: "StreamWidget build failed with 2 errors", then "StreamWidget build fixed". Failing again before it's fixed updates the same entry. File names and error text are never shown. Test runs aren't included.
-- Branch and scheme names do appear on stream.
+- Project folder, branch and scheme names do appear on stream.
 - Xcode's build list isn't documented by Apple, so an update could break it, and it only has finished builds. Projects that keep their builds outside Xcode's default DerivedData folder aren't found.
 
 ### Highlight a message

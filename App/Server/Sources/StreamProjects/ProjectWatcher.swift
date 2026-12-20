@@ -56,13 +56,15 @@ public actor ProjectWatcher {
     }
 
     private func builds() -> [ProjectActivity] {
-        let watched = folders.flatMap { folder in [folder] + GitCheckout.all(in: folder).map(\.folder) }.map(Self.components)
+        let watched = folders.flatMap { folder in
+            ([folder] + GitCheckout.all(in: folder).map(\.folder)).map { (folder: folder, components: Self.components(of: $0)) }
+        }
         let all = (try? FileManager.default.contentsOfDirectory(at: buildsFolder, includingPropertiesForKeys: nil)) ?? []
-        return all.filter { folder in
-            guard let project = project(for: folder) else { return false }
-            let components = Self.components(of: project)
-            return watched.contains { components.starts(with: $0) }
-        }.flatMap(newBuilds)
+        return all.flatMap { folder -> [ProjectActivity] in
+            guard let components = project(for: folder).map(Self.components),
+                  let owner = watched.first(where: { components.starts(with: $0.components) }) else { return [] }
+            return newBuilds(in: folder, of: owner.folder)
+        }
     }
 
     /// The project or workspace that a build folder belongs to.
@@ -74,7 +76,7 @@ public actor ProjectWatcher {
         return projects[folder]
     }
 
-    private func newBuilds(in folder: URL) -> [ProjectActivity] {
+    private func newBuilds(in folder: URL, of project: URL) -> [ProjectActivity] {
         let file = folder.appending(path: "Logs/Build/LogStoreManifest.plist")
         guard let date = try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date,
               date > start, date != listDates[file], let list = BuildList(file: file) else { return [] }
@@ -82,7 +84,7 @@ public actor ProjectWatcher {
         return list.logs.values.compactMap { build -> (Date, ProjectActivity)? in
             guard let id = build.uniqueIdentifier, let finishedAt = build.finishedAt, finishedAt > start,
                   let scheme = build.scheme, let result = build.result, seenBuilds.insert(id).inserted else { return nil }
-            return (finishedAt, .build(folder: folder, scheme: scheme, result: result))
+            return (finishedAt, .build(folder: folder, project: project, scheme: scheme, result: result))
         }.sorted { $0.0 < $1.0 }.map(\.1)
     }
 

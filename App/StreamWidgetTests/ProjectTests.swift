@@ -118,10 +118,10 @@ final class ProjectWatcherTests {
         let folder = try saveBuilds([old, warned, failed, cleaned], for: project)
         try saveBuilds([("other", "Build App", "E", 1, Date.now.addingTimeInterval(1))], for: root.appending(path: "Project 2"), name: "App-2")
         let found = await watcher.check().map { activity in
-            guard case .build(let url, let scheme, let result) = activity else { return "" }
-            return "\(url.lastPathComponent) \(scheme) \(result)"
+            guard case .build(let url, let owner, let scheme, let result) = activity else { return "" }
+            return "\(url.lastPathComponent) \(owner == project) \(scheme) \(result)"
         }
-        #expect(found == ["\(folder.lastPathComponent) App \(BuildResult.failed(errors: 2))", "App-1 App \(BuildResult.succeeded)"])
+        #expect(found == ["\(folder.lastPathComponent) true App \(BuildResult.failed(errors: 2))", "App-1 true App \(BuildResult.succeeded)"])
         #expect(await watcher.check().isEmpty)
     }
 }
@@ -130,6 +130,7 @@ final class ProjectWatcherTests {
 struct ProjectPublisherTests {
     private let events = EventManager()
     private let folder = URL(filePath: "/Project")
+    private let builds = URL(filePath: "/DerivedData/App-1")
 
     private func publisher(window: TimeInterval = 300) -> ProjectPublisher { ProjectPublisher(events: events, commitWindow: window) }
     private var messages: [String] { events.feed.map(\.message) }
@@ -139,7 +140,7 @@ struct ProjectPublisherTests {
         let publisher = publisher()
         for branch in ["main", "main", "fix", "main", nil] { publisher.handle(.commit(folder: folder, branch: branch)) }
         #expect(messages == ["3 commits to main", "Committed to fix", "Committed"])
-        #expect(events.feed.allSatisfy { $0.source == .git && $0.category == .project })
+        #expect(events.feed.allSatisfy { $0.source == .git && $0.category == .project && $0.project == "Project" })
     }
 
     @Test func laterCommitsAndRemovedEntriesStartOver() {
@@ -159,7 +160,7 @@ struct ProjectPublisherTests {
     @Test func onlyFailuresAndTheirFixesAreShown() {
         events.startSession()
         let publisher = publisher()
-        func finish(_ result: BuildResult, scheme: String = "App") { publisher.handle(.build(folder: folder, scheme: scheme, result: result)) }
+        func finish(_ result: BuildResult, scheme: String = "App") { publisher.handle(.build(folder: builds, project: folder, scheme: scheme, result: result)) }
         finish(.succeeded)
         #expect(messages.isEmpty)
         finish(.failed(errors: 4))
@@ -170,20 +171,21 @@ struct ProjectPublisherTests {
         finish(.succeeded)
         finish(.failed(errors: 0))
         #expect(messages == ["App build failed with 1 error", "App build fixed", "App build failed"])
+        #expect(events.feed.allSatisfy { $0.project == "Project" })
     }
 
     @Test func nothingIsShownOutsideARealSession() {
         let publisher = publisher()
         publisher.handle(.commit(folder: folder, branch: "main"))
         events.startSession(isSimulated: true)
-        publisher.handle(.build(folder: folder, scheme: "App", result: .failed(errors: 1)))
+        publisher.handle(.build(folder: builds, project: folder, scheme: "App", result: .failed(errors: 1)))
         #expect(events.events.isEmpty)
 
         events.startSession()
-        publisher.handle(.build(folder: folder, scheme: "App", result: .failed(errors: 1)))
+        publisher.handle(.build(folder: builds, project: folder, scheme: "App", result: .failed(errors: 1)))
         events.endSession()
         events.startSession()
-        publisher.handle(.build(folder: folder, scheme: "App", result: .succeeded))
+        publisher.handle(.build(folder: builds, project: folder, scheme: "App", result: .succeeded))
         #expect(events.events.isEmpty)
     }
 }

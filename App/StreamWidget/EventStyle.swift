@@ -63,6 +63,9 @@ extension StreamEvent {
 
     /// Viewers go by their own name, and everything else by its source.
     var sender: String { category == .community ? author ?? style.name : style.name }
+
+    /// The sender and the project the event is about, for lists in the app.
+    var origin: String { project.map { "\(sender) · \($0)" } ?? sender }
 }
 
 private extension StreamEvent.Kind {

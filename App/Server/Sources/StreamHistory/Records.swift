@@ -23,6 +23,7 @@ final class EventRecord: NSManagedObject {
     @NSManaged var timestamp: Date
     @NSManaged var source: String
     @NSManaged var author: String?
+    @NSManaged var project: String?
     @NSManaged var kind: String
     @NSManaged var category: String?
     @NSManaged var work: String?
@@ -36,7 +37,7 @@ final class EventRecord: NSManagedObject {
     var event: StreamEvent? {
         guard let source = StreamEvent.Source(rawValue: source), let kind = StreamEvent.Kind(rawValue: kind) else { return nil }
         return StreamEvent(
-            id: id, sessionID: session.id, timestamp: timestamp, source: source, author: author, kind: kind,
+            id: id, sessionID: session.id, timestamp: timestamp, source: source, author: author, project: project, kind: kind,
             category: category.flatMap(StreamEvent.Category.init), work: work.flatMap(StreamEvent.Work.init),
             chat: chat.flatMap { try? JSONDecoder().decode(ChatDetails.self, from: $0) }, message: message,
             status: status.flatMap(StreamEvent.Status.init), finishedAt: finishedAt, isHidden: isHidden
@@ -48,6 +49,7 @@ final class EventRecord: NSManagedObject {
         timestamp = event.timestamp
         source = event.source.rawValue
         author = event.author
+        project = event.project
         kind = event.kind.rawValue
         category = event.category.rawValue
         work = event.work?.rawValue

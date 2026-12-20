@@ -39,10 +39,10 @@ final class ServerModel {
             do {
                 try await StreamServer.run(access: approvals.access) { action, client in
                     switch action {
-                    case .log(let message, let work):
-                        try events.publish(message, work: work, from: client.name)
-                    case .startTask(let message, let work):
-                        try events.publish(message, work: work, isTask: true, from: client.name)
+                    case .log(let message, let work, let project):
+                        try events.publish(message, work: work, project: project, from: client.name)
+                    case .startTask(let message, let work, let project):
+                        try events.publish(message, work: work, project: project, isTask: true, from: client.name)
                     case .updateTask(let id, let message, let status):
                         try events.updateTask(id, message: message, status: status, from: client.name)
                     }
