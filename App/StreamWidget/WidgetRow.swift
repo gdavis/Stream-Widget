@@ -19,7 +19,7 @@ private struct ProjectRow: View {
     let entry: StreamEvent
     @Environment(\.widgetScale) private var scale
     private static let timestamp = Date.VerbatimFormatStyle(
-        format: "\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+        format: "\(hour: .defaultDigits(clock: .twelveHour, hourCycle: .oneBased)):\(minute: .twoDigits) \(dayPeriod: .standard(.abbreviated))",
         timeZone: .current,
         calendar: .current
     )

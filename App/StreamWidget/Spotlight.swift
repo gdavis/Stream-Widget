@@ -99,7 +99,7 @@ struct SpotlightView: View {
         let longestWord = CGFloat(min(words.map(\.count).max() ?? 0, 20))
         // the project and a task's time and status share one line with its sender, in smaller text
         let project = entry.project.map { min($0.count, 20) + 1 } ?? 0
-        let details = entry.status == nil && entry.project == nil ? 0 : CGFloat(min(entry.sender.count, 20) + project + 20) * 0.8
+        let details = entry.status == nil && entry.project == nil ? 0 : CGFloat(min(entry.sender.count, 20) + project + 23) * 0.8
         // icons take about four letters
         let largest = width / ((max(longestWord, details) + 4) * WidgetText.size * 0.62)
         return Self.scales.filter { $0 <= max(largest, Self.scales.last ?? 0) }
