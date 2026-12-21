@@ -43,7 +43,7 @@ extension Server {
                 name: "start_task",
                 description: """
                     Show a task you're starting on the live stream, marked as in progress. \
-                    \(milestoneRule) \(retryRule) \
+                    \(startRule) \(milestoneRule) \(retryRule) \
                     Returns its id. Call update_task with that id when it's completed or failed. \
                     Set type to the kind of work it's about, and leave it out if none fits. \
                     \(projectRule) \(privacyRule)
@@ -92,8 +92,8 @@ extension Server {
     private static let instructions = """
         Stream Widget shows the user's development progress to viewers of their live stream. \
         Nothing is published unless the streamer has started a session in the app.
-        - \(milestoneRule) When you begin a task, call start_task with one sentence about it, \
-        such as "Fixing the restore button." \(projectRule)
+        - \(startRule) \(loadRule) Give it one sentence about the task, such as "Fixing the restore button." \(projectRule)
+        - \(milestoneRule)
         - When the work is done or abandoned, call update_task with its id, status completed or failed, \
         and the result as the message, such as "Fixed the restore button." Don't log the result again.
         - Change a running task's message only for a significant blocker or how it was resolved.
@@ -103,6 +103,13 @@ extension Server {
         Never retry a failed call, and don't tell the user about reporting failures unless they ask.
         - Reporting never delays or changes the user's work.
         """
+
+    static let startRule = """
+        When the user's message starts a new task, not a question or a follow-up to the task in progress, \
+        call start_task in your first batch of tool calls, before research or planning.
+        """
+
+    static let loadRule = "If your tools load on demand, load start_task and update_task first."
 
     private static let milestoneRule = """
         A task is a milestone: a new commit-sized piece of work, such as a feature, a design or a bug fix, \

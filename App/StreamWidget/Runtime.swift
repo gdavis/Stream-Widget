@@ -1,4 +1,6 @@
+import Foundation
 import StreamEvents
+import StreamServer
 
 @MainActor
 final class Runtime {
@@ -9,6 +11,7 @@ final class Runtime {
     let projects: ProjectsModel
     let widget: WidgetController
     let simulator: Simulator
+    let reminder = SessionReminder(url: .applicationSupportDirectory.appending(path: "Stream Widget/live-session-reminder.txt"))
 
     init() {
         history = HistoryModel()
@@ -25,6 +28,7 @@ final class Runtime {
         simulator.stopStreaming()
         server.start()
         events.startSession()
+        reminder.write()
         projects.watch()
         widget.show()
     }
@@ -32,6 +36,7 @@ final class Runtime {
     func endSession() {
         simulator.stopStreaming()
         events.endSession()
+        reminder.remove()
         projects.watch()
         history.deleteExpiredSessions()
     }

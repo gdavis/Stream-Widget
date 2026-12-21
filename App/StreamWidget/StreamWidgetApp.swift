@@ -66,6 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
+        // sessions don't survive a relaunch, so a crash may have left the last one's reminder behind
+        runtime.reminder.remove()
         runtime.widget.show()
         // the widget can otherwise cover the window that opens with it
         MainWindow.bringToFront()
