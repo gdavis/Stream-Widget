@@ -153,6 +153,17 @@ struct EventManagerTests {
         #expect(manager.events.count == 2)
     }
 
+    @Test func clearingOneCategoryLeavesTheOtherVisible() throws {
+        manager.startSession()
+        let project = try manager.add("Building", source: .agent)
+        let community = try manager.add("pixelpilot followed", source: .twitch, author: "pixelpilot", kind: .follow)
+        manager.clearFeed(.community)
+        #expect(manager.feed == [project])
+        manager.clearFeed(.project)
+        #expect(manager.feed.isEmpty)
+        #expect(manager.events.map(\.id) == [project.id, community.id])
+    }
+
     @Test func feedStaysVisibleAfterASessionEndsUntilTheNextOneStarts() throws {
         manager.startSession()
         try manager.add("Done", source: .agent)

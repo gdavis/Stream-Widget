@@ -17,10 +17,18 @@ struct MilestonePanel: View {
                 Button(selected.count > 1 ? "Remove \(selected.count)" : "Remove", systemImage: "xmark") { remove(selected) }
                     .disabled(selected.isEmpty)
                     .help("Remove the selected messages from the widget")
-                Button("Clear All", systemImage: "trash", role: .destructive) { events.clearFeed() }
-                    .foregroundStyle(.red)
-                    .disabled(events.feed.isEmpty)
-                    .help("Remove every message from both panes of the widget")
+                Menu("Clear", systemImage: "trash") {
+                    ForEach(StreamEvent.Category.allCases, id: \.self) { category in
+                        Button("Clear \(category.title)", role: .destructive) { events.clearFeed(category) }
+                            .disabled(!events.feed.contains { $0.category == category })
+                    }
+                    Divider()
+                    Button("Clear All", role: .destructive) { events.clearFeed() }
+                        .disabled(events.feed.isEmpty)
+                }
+                .foregroundStyle(.red)
+                .disabled(events.feed.isEmpty)
+                .help("Remove messages from the widget's Project pane, its Community pane or both")
             }
             if let error = events.storageError {
                 Text("Some of this session isn’t saved to history. \(error)")

@@ -52,7 +52,7 @@ struct TwitchLoginRow: View {
 }
 
 private struct SignInPrompt: View {
-    let title: LocalizedStringKey
+    let title: String
     let action: () -> Void
 
     var body: some View {

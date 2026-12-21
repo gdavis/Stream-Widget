@@ -56,7 +56,7 @@ extension Color {
 private struct WidgetHeader: View {
     let events: EventManager
 
-    private var status: (title: LocalizedStringKey, color: Color) {
+    private var status: (title: String, color: Color) {
         if events.isLive { return ("LIVE", .mint) }
         return events.isTesting ? ("TEST", .yellow) : ("OFFLINE", .orange)
     }

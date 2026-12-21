@@ -41,14 +41,14 @@ struct SimulatorPage: View {
         .formStyle(.grouped)
     }
 
-    private var status: LocalizedStringKey {
+    private var status: String {
         if runtime.events.isLive { return "End your session to run a test" }
         return runtime.events.isTesting ? "Test running" : "No test running"
     }
 }
 
 private struct SampleSection: View {
-    let title: LocalizedStringKey
+    let title: String
     let choices: [Simulator.Choice]
     let send: (Simulator.Choice) -> Void
 

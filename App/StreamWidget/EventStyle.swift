@@ -101,7 +101,7 @@ private extension StreamEvent.Kind {
 }
 
 extension StreamEvent.Category {
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .project: "Project"
         case .community: "Community"
@@ -124,7 +124,7 @@ extension StreamEvent.Work {
         }
     }
 
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .feature: "Feature"
         case .bug: "Bug"

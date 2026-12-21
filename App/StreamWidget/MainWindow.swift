@@ -5,7 +5,7 @@ enum AppSection: CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
         case .dashboard: "Dashboard"
         case .history: "History"
@@ -72,7 +72,7 @@ private struct WidgetToggle: View {
     let widget: WidgetController
 
     var body: some View {
-        let title: LocalizedStringKey = widget.visible ? "Hide Widget" : "Show Widget"
+        let title: String = widget.visible ? "Hide Widget" : "Show Widget"
         Toggle(isOn: Binding { widget.visible } set: { $0 ? widget.show() : widget.hide() }) {
             Label(title, systemImage: widget.visible ? "eye" : "eye.slash")
         }

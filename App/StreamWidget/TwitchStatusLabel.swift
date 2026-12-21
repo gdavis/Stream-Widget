@@ -4,7 +4,7 @@ import SwiftUI
 struct TwitchStatusLabel: View {
     let twitch: TwitchModel
 
-    private var summary: (text: LocalizedStringKey, color: Color) {
+    private var summary: (text: String, color: Color) {
         guard let channel = twitch.channel?.name else { return ("No Twitch channel", .secondary) }
         return switch twitch.status {
         case .connecting: ("Connecting to twitch.tv/\(channel)…", .orange)

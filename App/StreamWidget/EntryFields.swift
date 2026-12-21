@@ -15,8 +15,8 @@ struct EntryDraft {
 }
 
 struct EntryFields: View {
-    let title: LocalizedStringKey
-    let prompt: LocalizedStringKey
+    let title: String
+    let prompt: String
     @Binding var draft: EntryDraft
     let submit: () -> Void
 
@@ -25,7 +25,7 @@ struct EntryFields: View {
             Text("No type").tag(StreamEvent.Work?.none)
             Divider()
             ForEach(StreamEvent.Work.allCases, id: \.self) { work in
-                Text("\(work.emoji) \(Text(work.title))").tag(work)
+                Text("\(work.emoji) \(work.title)").tag(work)
             }
         }
         .labelsHidden()

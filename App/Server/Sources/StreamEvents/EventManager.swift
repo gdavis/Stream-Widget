@@ -174,8 +174,9 @@ public final class EventManager {
         persist { try $0.save(changed) }
     }
 
-    public func clearFeed() {
-        hide(Set(events.map(\.id)))
+    /// Hides every event in a category, or in all of them when none is given.
+    public func clearFeed(_ category: StreamEvent.Category? = nil) {
+        hide(Set(events.filter { category == nil || $0.category == category }.map(\.id)))
     }
 
     private func persist(_ save: (any EventStore) throws -> Void) {
