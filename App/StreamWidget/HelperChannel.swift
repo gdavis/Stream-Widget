@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Darwin
 import StreamServer
@@ -9,6 +10,14 @@ struct Caller: Sendable {
     var identity: ClientIdentity { process.identity }
 
     var canRemember: Bool { !process.isInterpreter }
+
+    /// The bundle identifier of the nearest app with a Dock icon that the client runs inside.
+    var hostApp: String? {
+        chain.lazy.compactMap { process -> String? in
+            guard let app = NSRunningApplication(processIdentifier: process.pid), app.activationPolicy == .regular else { return nil }
+            return app.bundleIdentifier
+        }.first
+    }
 }
 
 enum HelperChannel {

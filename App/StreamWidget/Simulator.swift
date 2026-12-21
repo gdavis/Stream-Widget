@@ -1,5 +1,6 @@
 import Observation
 import StreamEvents
+import StreamServer
 
 /// Sends sample events to the widget in a test session, which is never saved.
 @MainActor
@@ -113,15 +114,23 @@ final class Simulator {
     }
 
     var interval = 2
+    var postsNotifications = false
     private(set) var isStreaming = false
     @ObservationIgnored private let events: EventManager
     @ObservationIgnored private let widget: WidgetController
+    @ObservationIgnored private let notifier: AgentNotifier
     @ObservationIgnored private var queue = samples
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    init(events: EventManager, widget: WidgetController) {
+    init(events: EventManager, widget: WidgetController, notifier: AgentNotifier) {
         self.events = events
         self.widget = widget
+        self.notifier = notifier
+    }
+
+    func sendAttention() {
+        guard postsNotifications else { return }
+        notifier.needsAttention("Waiting on your decision about the history search", agent: "codex", project: "Website", hostApp: nil)
     }
 
     func send(_ choice: Choice) {
@@ -161,9 +170,13 @@ final class Simulator {
             status: sample.result == nil ? nil : .active
         )
         guard let event, let result = sample.result else { return }
-        Task { [events] in
+        Task { [weak self, events] in
             try? await Task.sleep(for: Self.taskLength)
-            _ = try? events.update(event.id, message: result.message, status: result.status)
+            guard let finished = try? events.update(event.id, message: result.message, status: result.status),
+                  finished.status == .failed, self?.postsNotifications == true else { return }
+            self?.notifier.taskFailed(
+                finished.message, id: finished.id, agent: sample.author ?? "agent", project: sample.project, hostApp: nil
+            )
         }
     }
 }

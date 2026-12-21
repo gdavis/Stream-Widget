@@ -21,16 +21,17 @@ public enum AgentAction: Sendable {
 
 public typealias Reporter = @MainActor @Sendable (ServerEvent) -> Void
 public typealias Publisher = @MainActor @Sendable (_ action: AgentAction, _ client: ClientIdentity) throws -> StreamEvent
+public typealias Alerter = @MainActor @Sendable (_ message: String, _ project: String?, _ client: ClientIdentity) -> Void
 
 public enum StreamServer {
     public static let port = 8787
     public static let endpoint = "http://127.0.0.1:\(port)/mcp"
 
     @concurrent
-    public static func run(access: ClientAccess, publish: @escaping Publisher, report: @escaping Reporter) async throws {
+    public static func run(access: ClientAccess, publish: @escaping Publisher, alert: @escaping Alerter, report: @escaping Reporter) async throws {
         let app = try Application(.production, configReader: .init(provider: InMemoryProvider(values: [:])))
         app.serverConfiguration.address = .hostname("127.0.0.1", port: port)
-        let router = await ClientRouter(access: access, publish: publish, report: report)
+        let router = await ClientRouter(access: access, publish: publish, alert: alert, report: report)
         app.all("mcp") { request -> Vapor.Response in
             guard let grant = await access.resolve(request.headers[.authorization]) else {
                 return Vapor.Response(status: .unauthorized, headers: [.wwwAuthenticate: "Bearer"])

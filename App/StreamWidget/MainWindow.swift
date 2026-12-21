@@ -53,7 +53,7 @@ struct MainWindow: View {
                 case .history: HistoryPage(history: runtime.history, events: runtime.events)
                 case .simulator: SimulatorPage(runtime: runtime)
                 case .integrations: IntegrationsPage(approvals: runtime.server.approvals, projects: runtime.projects)
-                case .settings: SettingsPage(widget: runtime.widget, twitch: runtime.twitch, history: runtime.history)
+                case .settings: SettingsPage(widget: runtime.widget, notifier: runtime.notifier, twitch: runtime.twitch, history: runtime.history)
                 }
             }
             .navigationTitle(section.title)

@@ -13,8 +13,10 @@ actor SessionRouter {
     }
 
     typealias Publisher = @MainActor @Sendable (AgentAction) throws -> StreamEvent
+    typealias Alerter = @MainActor @Sendable (_ message: String, _ project: String?) -> Void
 
     private let publish: Publisher
+    private let alert: Alerter
     private let report: Reporter
     private let statelessServer: Server
     private let statelessTransport = StatelessHTTPServerTransport()
@@ -22,10 +24,11 @@ actor SessionRouter {
     private var activeTasks: [UUID: Set<StreamEvent.ID>] = [:]
     private var pending = 0
 
-    init(publish: @escaping Publisher, report: @escaping Reporter) async throws {
+    init(publish: @escaping Publisher, alert: @escaping Alerter, report: @escaping Reporter) async throws {
         self.publish = publish
+        self.alert = alert
         self.report = report
-        statelessServer = await Server.widget { try await publish($0) }
+        statelessServer = await Server.widget(perform: { try await publish($0) }, alert: { await alert($0, $1) })
         try await statelessServer.start(transport: statelessTransport)
     }
 
@@ -59,10 +62,14 @@ actor SessionRouter {
         defer { pending -= 1 }
         let transport = StatefulHTTPServerTransport()
         let tasksID = UUID()
-        let server = await Server.widget { [weak self] action in
-            guard let self else { throw CancellationError() }
-            return try await perform(action, tasksID: tasksID)
-        }
+        let alert = alert
+        let server = await Server.widget(
+            perform: { [weak self] action in
+                guard let self else { throw CancellationError() }
+                return try await perform(action, tasksID: tasksID)
+            },
+            alert: { await alert($0, $1) }
+        )
         try await server.start(transport: transport)
         let response = await transport.handleRequest(request)
         guard let id = response.headers[HTTPHeaderName.sessionID], case .stream = response.body else {

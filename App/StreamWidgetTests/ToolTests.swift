@@ -7,25 +7,57 @@ import Testing
 @MainActor
 final class ToolTests {
     private let manager = EventManager()
+    private let alerts = Alerts()
+
+    @MainActor
+    private final class Alerts {
+        var sent: [[String?]] = []
+    }
 
     private func connect() async throws -> Client {
         manager.startSession()
-        let server = await Server.widget { [manager] action in
-            try await MainActor.run {
-                switch action {
-                case .log(let message, let work, let project):
-                    try manager.publish(message, work: work, project: project, from: "claude")
-                case .startTask(let message, let work, let project):
-                    try manager.publish(message, work: work, project: project, isTask: true, from: "claude")
-                case .updateTask(let id, let message, let status): try manager.updateTask(id, message: message, status: status, from: "claude")
+        let server = await Server.widget(
+            perform: { [manager] action in
+                try await MainActor.run {
+                    switch action {
+                    case .log(let message, let work, let project):
+                        try manager.publish(message, work: work, project: project, from: "claude")
+                    case .startTask(let message, let work, let project):
+                        try manager.publish(message, work: work, project: project, isTask: true, from: "claude")
+                    case .updateTask(let id, let message, let status): try manager.updateTask(id, message: message, status: status, from: "claude")
+                    }
                 }
+            },
+            alert: { [alerts] message, project in
+                await MainActor.run { alerts.sent.append([message, project]) }
             }
-        }
+        )
         let (clientSide, serverSide) = InMemoryTransport.makePair()
         try await server.start(transport: serverSide)
         let client = Client(name: "test", version: "1")
         _ = try await client.connect(transport: clientSide)
         return client
+    }
+
+    @Test func needingAttentionAlertsTheUserWithoutPublishing() async throws {
+        let client = try await connect()
+        _ = try await client.callTool(name: "needs_attention", arguments: ["message": "Waiting on a decision", "project": "Stream-Widget"])
+        _ = try await client.callTool(name: "needs_attention", arguments: ["message": "No project"])
+        #expect(alerts.sent == [["Waiting on a decision", "Stream-Widget"], ["No project", nil]])
+        #expect(manager.events.isEmpty)
+    }
+
+    @Test(arguments: [
+        [:],
+        ["message": ""],
+        ["message": "Blocked", "type": "bug"],
+        ["message": "Two\nlines"],
+        ["message": "Blocked", "project": ""]
+    ] as [[String: Value]])
+    func badAttentionRequestsAlertNoOne(arguments: [String: Value]) async throws {
+        let client = try await connect()
+        #expect(await isRejected("needs_attention", arguments, by: client))
+        #expect(alerts.sent.isEmpty)
     }
 
     @Test func agentsCanSendATypeOfWork() async throws {
@@ -79,6 +111,7 @@ final class ToolTests {
         let router = try await SessionRouter { [manager] action in
             guard case .startTask(let message, let work, let project) = action else { throw CancellationError() }
             return try manager.publish(message, work: work, project: project, isTask: true, from: "claude")
+        } alert: { _, _ in
         } report: { [manager] event in
             if case .abandoned(let tasks) = event { manager.abandon(tasks) }
         }

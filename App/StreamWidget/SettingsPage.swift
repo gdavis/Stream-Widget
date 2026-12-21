@@ -1,8 +1,10 @@
 import StreamHistory
+import StreamServer
 import SwiftUI
 
 struct SettingsPage: View {
     @Bindable var widget: WidgetController
+    @Bindable var notifier: AgentNotifier
     let twitch: TwitchModel
     let history: HistoryModel
     @State private var pending: HistoryRetention?
@@ -32,6 +34,12 @@ struct SettingsPage: View {
                 }
             }
             TwitchSettings(twitch: twitch)
+            Section("Notifications") {
+                Toggle("Notify when an agent needs me", isOn: $notifier.isEnabled)
+                Text("Silent banners for attention requests and failed tasks. They appear on your main display, so they show on stream if you capture it.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
             Section("History") {
                 Picker("Keep sessions for", selection: Binding { history.retention } set: { choose($0) }) {
                     ForEach(HistoryRetention.allCases) { Text($0.title).tag($0) }

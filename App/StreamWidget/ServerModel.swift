@@ -19,17 +19,19 @@ final class ServerModel {
     private(set) var clients: [String] = []
     let approvals = ClientApprovals()
     @ObservationIgnored private let events: EventManager
+    @ObservationIgnored private let notifier: AgentNotifier
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    init(events: EventManager) {
+    init(events: EventManager, notifier: AgentNotifier) {
         self.events = events
+        self.notifier = notifier
     }
 
     func start() {
         guard task == nil else { return }
         errorMessage = nil
         state = .starting
-        task = Task { [weak self, approvals, events] in
+        task = Task { [weak self, approvals, events, notifier] in
             defer {
                 approvals.stop()
                 self?.task = nil
@@ -40,12 +42,21 @@ final class ServerModel {
                 try await StreamServer.run(access: approvals.access) { action, client in
                     switch action {
                     case .log(let message, let work, let project):
-                        try events.publish(message, work: work, project: project, from: client.name)
+                        return try events.publish(message, work: work, project: project, from: client.name)
                     case .startTask(let message, let work, let project):
-                        try events.publish(message, work: work, project: project, isTask: true, from: client.name)
+                        return try events.publish(message, work: work, project: project, isTask: true, from: client.name)
                     case .updateTask(let id, let message, let status):
-                        try events.updateTask(id, message: message, status: status, from: client.name)
+                        let event = try events.updateTask(id, message: message, status: status, from: client.name)
+                        if event.status == .failed {
+                            notifier.taskFailed(
+                                event.message, id: event.id, agent: client.name, project: event.project,
+                                hostApp: approvals.hostApps.bundleID(for: client)
+                            )
+                        }
+                        return event
                     }
+                } alert: { message, project, client in
+                    notifier.needsAttention(message, agent: client.name, project: project, hostApp: approvals.hostApps.bundleID(for: client))
                 } report: { [weak self] event in
                     self?.handle(event)
                 }

@@ -3,9 +3,10 @@ import MCP
 import StreamEvents
 
 typealias ActionHandler = @Sendable (AgentAction) async throws -> StreamEvent
+typealias AttentionHandler = @Sendable (_ message: String, _ project: String?) async -> Void
 
 extension Server {
-    static func widget(perform: @escaping ActionHandler) async -> Server {
+    static func widget(perform: @escaping ActionHandler, alert: @escaping AttentionHandler) async -> Server {
         let server = Server(name: "stream-widget", version: "0.3.0", instructions: instructions)
         await server.addTool(
             Tool(
@@ -86,6 +87,25 @@ extension Server {
             let event = try await perform(.updateTask(id, message: message, status: status))
             return .text("\(event.status?.rawValue ?? "updated")  \(event.message)")
         }
+        await server.addTool(
+            Tool(
+                name: "needs_attention",
+                description: """
+                    Tell the user with a silent notification on their Mac that you're blocked until they respond, \
+                    such as waiting for an answer, a decision or an approval. \
+                    Never use it for progress, results or finished work. It isn't shown on stream. \
+                    \(projectRule) \(attentionRule)
+                    """,
+                inputSchema: attentionSchema
+            )
+        ) { arguments, _ in
+            var arguments = arguments
+            let project = try arguments.removeValue(forKey: "project").map {
+                try singleLine(["project": $0], key: "project", limit: projectLimit)
+            }
+            await alert(try singleLine(arguments, key: "message", limit: messageLimit), project)
+            return .text("Asked for the user's attention.")
+        }
         return server
     }
 
@@ -98,6 +118,8 @@ extension Server {
         and the result as the message, such as "Fixed the restore button." Don't log the result again.
         - Change a running task's message only for a significant blocker or how it was resolved.
         - Use log_event for a notable result outside a task. Skip routine steps, file reads, small edits and repeats.
+        - Call needs_attention only when you're blocked until the user responds, such as for an answer, a decision \
+        or an approval. It sends a private notification that isn't shown on stream. \(attentionRule)
         - \(privacyRule) If no safe summary exists, publish nothing.
         - \(retryRule) If the server can't be reached, stop using it. \
         Never retry a failed call, and don't tell the user about reporting failures unless they ask.
@@ -122,6 +144,11 @@ extension Server {
         personal details, file paths, code, commands, tool output, conversation text or your reasoning.
         """
 
+    private static let attentionRule = """
+        Write one generic sentence of at most \(messageLimit) characters, since it appears on the user's main display. \
+        Never include secrets, credentials, personal details, file paths, code, commands or tool output.
+        """
+
     private static let projectRule = """
         Set project to the name of the repository's main folder, such as "Stream-Widget", even in a worktree, \
         so viewers can tell projects apart.
@@ -135,13 +162,20 @@ extension Server {
     private static let messageLimit = 160
     private static let projectLimit = 60
     private static let messageProperty: Value = ["type": "string", "minLength": 1, "maxLength": .int(messageLimit)]
+    private static let projectProperty: Value = ["type": "string", "minLength": 1, "maxLength": .int(projectLimit)]
     private static let messageSchema: Value = [
         "type": "object",
         "properties": [
             "message": messageProperty,
             "type": ["type": "string", "enum": choices(StreamEvent.Work.self)],
-            "project": ["type": "string", "minLength": 1, "maxLength": .int(projectLimit)]
+            "project": projectProperty
         ],
+        "required": ["message"],
+        "additionalProperties": false
+    ]
+    private static let attentionSchema: Value = [
+        "type": "object",
+        "properties": ["message": messageProperty, "project": projectProperty],
         "required": ["message"],
         "additionalProperties": false
     ]

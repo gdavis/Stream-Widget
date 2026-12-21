@@ -11,17 +11,18 @@ final class Runtime {
     let projects: ProjectsModel
     let widget: WidgetController
     let simulator: Simulator
+    let notifier = AgentNotifier(delivery: SystemNotifications())
     let reminder = SessionReminder(url: .applicationSupportDirectory.appending(path: "Stream Widget/live-session-reminder.txt"))
 
     init() {
         history = HistoryModel()
         events = EventManager(store: history.store)
-        server = ServerModel(events: events)
+        server = ServerModel(events: events, notifier: notifier)
         projects = ProjectsModel(events: events)
         let images = ChatImages()
         twitch = TwitchModel(events: events, images: images)
         widget = WidgetController(events: events, images: images)
-        simulator = Simulator(events: events, widget: widget)
+        simulator = Simulator(events: events, widget: widget, notifier: notifier)
     }
 
     func startSession() {

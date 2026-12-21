@@ -11,6 +11,7 @@ final class ClientApprovals {
     }
 
     let access = ClientAccess(store: KeychainGrantStore())
+    @ObservationIgnored private(set) var hostApps = HostApps()
     private(set) var pending: [Request] = [] {
         didSet {
             if pending.isEmpty {
@@ -61,6 +62,7 @@ final class ClientApprovals {
                       listener != nil,
                       let header = await request(caller),
                       let data = try? JSONEncoder().encode(["Authorization": header]) else { return }
+                hostApps.record(caller.hostApp, for: caller.identity)
                 var enabled: Int32 = 1
                 setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &enabled, socklen_t(MemoryLayout.size(ofValue: enabled)))
                 data.withUnsafeBytes { bytes in

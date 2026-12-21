@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         runtime.widget.show()
         // the widget can otherwise cover the window that opens with it
         MainWindow.bringToFront()
+        runtime.notifier.prepare()
         runtime.server.start()
         runtime.twitch.start()
     }

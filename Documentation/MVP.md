@@ -74,8 +74,18 @@ Expose a local authenticated MCP endpoint (proposed `/mcp`) to Codex, Claude Cod
 | `start_task` | Show a task as in progress and return its ID, with an optional type of work |
 | `update_task` | Change a task's text, or mark it completed or failed |
 | `log_event` | Publish a single development event, with an optional type of work |
+| `needs_attention` | Tell the streamer privately, with a silent notification, that the agent is blocked on them |
 
 Identify agents, validate inputs and enforce message length limits. Agents report concise stream-safe summaries, not private conversations, secrets, file contents or raw commands. The server's instructions, sent to each agent when it connects, are the one copy of the reporting rules, and the tool descriptions repeat the milestone, retry and privacy rules from the same text for agents that don't show instructions to their model, such as Codex: a task is a commit-sized piece of work, and after a "no session" error an agent stays silent until it begins its next task. Any agent connected to the server gets them, with nothing to copy into AGENTS.md or each agent's own instructions. They don't guarantee that an agent calls the tools: an agent that loads tools on demand can skip `start_task` at the start of a new task. So the rules say to call it in the first batch of tool calls, before research or planning.
+
+### Notifications
+The app posts a silent macOS banner, with no sound, when an agent needs the streamer, so they know when to shift their attention. Only two things notify: an agent calling `needs_attention`, and a task ending as `failed`. Starts, log entries and completed tasks never do, because the streamer asked for them.
+
+- A banner reads "claude needs you" or "claude task failed", with the project beneath and the agent's message as its body. Banners group by project, and a repeated failure for the same task replaces its banner.
+- Clicking a banner brings the agent's app forward if it's already running, and does nothing otherwise. The app is the nearest one with a Dock icon above the client's process, found each time the client asks for access, so the agent's own app, such as Codex, or the terminal it runs in. Its icon appears on the banner. Windows and tabs aren't targeted.
+- `needs_attention` is never published to the widget or saved to history, and works without a live session. Banners appear on the main display, so they show on stream if it's captured. The tool's rules ask agents for one generic sentence, with no secrets, paths, code or commands.
+- Settings has one switch, on by default. The Simulator has its own switch, off by default and never saved, that lets its failing task and an "Agent needs attention" sample post banners.
+- Authorization is requested at launch when the switch is on, and again when it's turned on. If macOS denies it, nothing is posted.
 
 While a session is live, the app also writes a one-line reminder to `~/Library/Application Support/Stream Widget/live-session-reminder.txt`, and deletes it when the session ends and at launch. A `UserPromptSubmit` hook in the streamer's Claude Code user settings prints that file, so each message carries the reminder while live and nothing otherwise. The reminder's text comes from the same rules.
 

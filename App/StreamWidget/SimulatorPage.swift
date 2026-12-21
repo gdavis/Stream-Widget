@@ -33,6 +33,21 @@ struct SimulatorPage: View {
                         Text("One project message for every \(Simulator.chatPerMilestone) community messages.")
                     }
                 }
+                Section("Notifications") {
+                    Toggle(isOn: $simulator.postsNotifications) {
+                        Text("Post local notifications")
+                        Text("Failed tasks and the attention sample post a silent banner. Off unless you turn it on here.")
+                    }
+                    LabeledContent {
+                        Button("Send") { simulator.sendAttention() }.disabled(!simulator.postsNotifications)
+                    } label: {
+                        Label {
+                            Text("Agent needs attention")
+                        } icon: {
+                            Image(systemName: "bell.fill").foregroundStyle(.orange)
+                        }
+                    }
+                }
                 SampleSection(title: "Project", choices: Simulator.projectChoices, send: simulator.send)
                 SampleSection(title: "Community", choices: Simulator.communityChoices, send: simulator.send)
             }
