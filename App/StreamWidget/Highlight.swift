@@ -10,9 +10,6 @@ struct Highlight: ViewModifier {
     var edge = 1.0
     var edgeWidth: CGFloat = 4
     @Environment(\.widgetScale) private var scale
-    @State private var isBright = false
-
-    private var fillOpacity: Double { isBright ? pulsesTo ?? fill : fill }
 
     func body(content: Content) -> some View {
         content
@@ -20,20 +17,25 @@ struct Highlight: ViewModifier {
             .padding(.horizontal, color == nil ? 0 : 10 * scale)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                if let color { RoundedRectangle(cornerRadius: 6 * scale).fill(color.opacity(fillOpacity)) }
+                if let color {
+                    let shape = RoundedRectangle(cornerRadius: 6 * scale)
+                    if let pulsesTo {
+                        KeyframeAnimator(initialValue: fill, repeating: true) { opacity in
+                            shape.fill(color.opacity(opacity))
+                        } keyframes: { _ in
+                            LinearKeyframe(pulsesTo, duration: 1.6, timingCurve: .easeInOut)
+                            LinearKeyframe(fill, duration: 1.6, timingCurve: .easeInOut)
+                        }
+                    } else {
+                        shape.fill(color.opacity(fill))
+                    }
+                }
             }
             .overlay(alignment: .leading) {
                 if let color {
                     color.opacity(edge)
                         .frame(width: edgeWidth * scale)
                         .clipShape(.rect(topLeadingRadius: 6 * scale, bottomLeadingRadius: 6 * scale))
-                }
-            }
-            .onChange(of: pulsesTo != nil, initial: true) { _, pulses in
-                if pulses {
-                    withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { isBright = true }
-                } else {
-                    withAnimation(.default) { isBright = false }
                 }
             }
     }
