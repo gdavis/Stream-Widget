@@ -28,6 +28,7 @@ struct WidgetView: View {
                 )
             }
         }
+        .overlay { ConfettiOverlay(widget: widget) }
         .clipShape(shape)
     }
 }

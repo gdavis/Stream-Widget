@@ -233,4 +233,17 @@ struct EventManagerTests {
         }
         #expect(try manager.add("Hi", source: .twitch, kind: .chat).category == .community)
     }
+
+    @Test func eachAddedEventIsAnnouncedOnceAndLaterChangesAreNot() throws {
+        var announced: [StreamEvent.ID] = []
+        manager.onAdd = { announced.append($0.id) }
+        #expect(throws: EventError.noSession) { try manager.add("Early", source: .manual) }
+        manager.startSession()
+        let sub = try manager.add("nightowl subscribed", source: .twitch, author: "nightowl", kind: .subscription)
+        let task = try manager.add("Building", source: .build, kind: .task, status: .active)
+        try manager.update(task.id, message: "Built", status: .completed)
+        manager.edit(task.id, message: "Edited", work: nil)
+        manager.hide([sub.id])
+        #expect(announced == [sub.id, task.id])
+    }
 }

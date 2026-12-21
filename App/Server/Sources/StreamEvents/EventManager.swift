@@ -28,6 +28,8 @@ public final class EventManager {
     /// Why part of the current or most recent session couldn’t be saved. Publishing continues regardless.
     public private(set) var storageError: String?
     static let feedLimit = 200
+    /// Called once for every event that's added, and never for later changes to it.
+    @ObservationIgnored public var onAdd: (@MainActor (StreamEvent) -> Void)?
     @ObservationIgnored private let store: (any EventStore)?
     /// Events whose text the streamer changed, which keeps it as it is.
     @ObservationIgnored private var edited: Set<StreamEvent.ID> = []
@@ -112,6 +114,7 @@ public final class EventManager {
         )
         events.append(event)
         persist { try $0.save([event]) }
+        onAdd?(event)
         return event
     }
 

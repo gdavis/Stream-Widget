@@ -12,6 +12,7 @@ final class WidgetController {
     private static let radiusKey = "WidgetCornerRadius"
     private static let showsCommunityKey = "WidgetShowsCommunity"
     private static let communityLineLimitKey = "WidgetCommunityLineLimit"
+    private static let showsConfettiKey = "WidgetShowsConfetti"
     var opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 0.88 {
         didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) }
     }
@@ -31,6 +32,13 @@ final class WidgetController {
     var communityLineLimit = UserDefaults.standard.object(forKey: communityLineLimitKey) as? Int {
         didSet { UserDefaults.standard.set(communityLineLimit, forKey: Self.communityLineLimitKey) }
     }
+    var showsConfetti = UserDefaults.standard.object(forKey: showsConfettiKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsConfetti, forKey: Self.showsConfettiKey) }
+    }
+    /// Goes up each time confetti should go off.
+    private(set) var confettiBurst = 0
+    /// How many bursts the latest celebration has.
+    private(set) var confettiBursts = 1
     /// The panes to show, in order.
     var categories: [StreamEvent.Category] { showsCommunity ? [.project, .community] : [.project] }
     private(set) var visible = false
@@ -50,6 +58,13 @@ final class WidgetController {
 
     func lineLimit(for category: StreamEvent.Category) -> Int? {
         category == .community ? communityLineLimit : nil
+    }
+
+    func celebrate(_ event: StreamEvent) {
+        let bursts = Confetti.bursts(for: event)
+        guard showsConfetti, bursts > 0 else { return }
+        confettiBursts = bursts
+        confettiBurst += 1
     }
 
     func show() {

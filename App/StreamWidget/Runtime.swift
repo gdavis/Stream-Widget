@@ -23,6 +23,7 @@ final class Runtime {
         twitch = TwitchModel(events: events, images: images)
         widget = WidgetController(events: events, images: images)
         simulator = Simulator(events: events, widget: widget, notifier: notifier)
+        events.onAdd = { [widget] in widget.celebrate($0) }
     }
 
     func startSession() {

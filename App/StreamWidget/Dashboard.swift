@@ -10,6 +10,7 @@ struct Dashboard: View {
         VStack(alignment: .leading, spacing: 20) {
             SessionPanel(runtime: runtime)
             TwitchPanel(twitch: runtime.twitch, section: $section)
+            ConfettiPanel(widget: runtime.widget)
             ServerPanel(server: runtime.server)
             MilestonePanel(events: runtime.events)
         }
@@ -75,6 +76,23 @@ private struct ServerPanel: View {
                 if let error = server.errorMessage {
                     Text(error).font(.callout).foregroundStyle(.red).textSelection(.enabled)
                 }
+            }
+            .padding(8)
+        }
+    }
+}
+
+private struct ConfettiPanel: View {
+    @Bindable var widget: WidgetController
+
+    var body: some View {
+        GroupBox {
+            HStack {
+                Label("Confetti for subs, gifted subs, cheers and donations", systemImage: "party.popper").font(.headline)
+                Spacer()
+                Toggle("Confetti", isOn: $widget.showsConfetti)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
             }
             .padding(8)
         }
