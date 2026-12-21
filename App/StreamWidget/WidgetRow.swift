@@ -18,6 +18,9 @@ struct WidgetRow: View {
 private struct ProjectRow: View {
     let entry: StreamEvent
     @Environment(\.widgetScale) private var scale
+    @State private var hasStoppedPulsing = false
+    /// How long a working task pulses before settling into a steady tint.
+    private static let pulseDuration: TimeInterval = 120
     private static let timestamp = Date.VerbatimFormatStyle(
         format: "\(hour: .defaultDigits(clock: .twelveHour, hourCycle: .oneBased)):\(minute: .twoDigits) \(dayPeriod: .standard(.abbreviated))",
         timeZone: .current,
@@ -39,6 +42,29 @@ private struct ProjectRow: View {
                 }
                 .font(.system(size: 11 * scale, weight: .medium, design: .monospaced))
             }
+        }
+        .modifier(highlight)
+        .task(id: entry.status) {
+            guard entry.status == .active else { return }
+            let remaining = pulseDeadline.timeIntervalSinceNow
+            if remaining > 0 { try? await Task.sleep(for: .seconds(remaining)) }
+            if !Task.isCancelled { hasStoppedPulsing = true }
+        }
+    }
+
+    private var pulseDeadline: Date { entry.timestamp.addingTimeInterval(Self.pulseDuration) }
+
+    private var isPulsing: Bool { !hasStoppedPulsing && pulseDeadline > .now }
+
+    /// A muted tint for the task's status. Rows without one keep the same padding so text doesn't shift when a task finishes.
+    private var highlight: Highlight {
+        let color = entry.status?.color ?? .clear
+        return switch entry.status {
+        case .active where isPulsing: Highlight(color: color, fill: 0.05, pulsesTo: 0.16, edge: 0.6, edgeWidth: 3)
+        case .active: Highlight(color: color, fill: 0.1, edge: 0.6, edgeWidth: 3)
+        case .completed: Highlight(color: color, fill: 0.1, edge: 0.6, edgeWidth: 3)
+        case .failed: Highlight(color: color, fill: 0.14, edge: 0.6, edgeWidth: 3)
+        case nil: Highlight(color: color)
         }
     }
 }

@@ -151,6 +151,16 @@ struct EventIcon: View {
     }
 }
 
+extension StreamEvent.Status {
+    var color: Color {
+        switch self {
+        case .active: .cyan
+        case .completed: .green
+        case .failed: .red
+        }
+    }
+}
+
 /// How a task is going, such as “done in 12m”. Other events show nothing.
 struct TaskStatus: View {
     let event: StreamEvent
@@ -163,12 +173,17 @@ struct TaskStatus: View {
         }
     }
 
+    private func label(for status: StreamEvent.Status) -> String {
+        switch status {
+        case .active: "working"
+        case .completed: duration.map { "done in \($0)" } ?? "done"
+        case .failed: "failed"
+        }
+    }
+
     var body: some View {
-        switch event.status {
-        case .active: Text("working").foregroundStyle(.cyan)
-        case .completed: Text(duration.map { "done in \($0)" } ?? "done").foregroundStyle(.green)
-        case .failed: Text("failed").foregroundStyle(.red)
-        case nil: EmptyView()
+        if let status = event.status {
+            Text(label(for: status)).foregroundStyle(status.color)
         }
     }
 }
