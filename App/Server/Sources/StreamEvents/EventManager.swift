@@ -21,8 +21,12 @@ public final class EventManager {
                 counts[event.category, default: 0] += 1
                 return counts[event.category, default: 0] <= Self.feedLimit
             }.reversed()
+            let top = TopSupporter(events: events)
+            if top != topSupporter { topSupporter = top }
         }
     }
+    /// The viewer to thank in the header, picked from the visible events of the current or most recent session.
+    public private(set) var topSupporter: TopSupporter?
     /// The newest visible events, as shown on stream. Each category has its own limit, so a busy one can't push out another.
     public private(set) var feed: [StreamEvent] = []
     /// Why part of the current or most recent session couldn’t be saved. Publishing continues regardless.

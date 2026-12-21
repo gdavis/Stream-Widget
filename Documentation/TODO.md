@@ -34,24 +34,31 @@ Approach:
 
 ## Pinned highlights
 
-A persistent banner in the widget header, between "SESSION LOG" and the live
-status, that celebrates the session's top supporters.
+Highlights that celebrate the session's best moments. Each place has its own,
+and they don't replace each other.
 
-- **Pinned automatically** from the session's events, for example:
-  - biggest donation (cheers, Super Chats, charity, and PayPal once it exists)
-  - biggest gifter (gifted subs and memberships)
-  - top or newest subscriber
-- **Rotates** when there's more than one highlight, either by fading
-  between them or as a scrolling marquee.
-- Updates in place when someone takes the top spot.
+- **Header, top supporter:** a centered label that thanks the session's top
+  gifter or donator, or the latest sub when there are neither.
+  - Each event is worth money so they can be compared: a bit is one cent, a
+    sub is $6, and a charity donation is its amount.
+  - Ranked from the session's visible events. Hiding an event takes it out.
+  - Hidden when the widget is narrow.
+- **Project pane:** a pinned project highlight, such as the biggest task or
+  the latest milestone.
+- **Community pane:** a pinned message highlight, such as a viewer's
+  highlighted message or one the streamer picked.
+- Each pane's pin sits at the top of its own pane and updates in place when
+  something takes its spot.
 
-To decide when planning:
+To decide when planning the pane highlights:
 
-- Whether highlights reset each session or each day.
-- What "top subscriber" means: longest streak, highest tier or most recent.
-- How to compare amounts across bits, currencies and platforms.
+- What gets pinned in each pane, and whether it's picked automatically.
 - Whether pins can also be set or cleared by hand from the Dashboard.
-- How the banner fits when the widget is narrow.
+- Whether a pane rotates between several highlights, by fading or as a
+  scrolling marquee.
+- How the pin shares space with the feed in a short pane.
+- How to value subs at other tiers, Prime and Super Chats, and amounts in
+  other currencies.
 
 ## PayPal donations
 

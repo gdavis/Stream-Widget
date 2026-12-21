@@ -12,14 +12,7 @@ enum Confetti {
     static func bursts(for event: StreamEvent) -> Int {
         guard triggers.contains(event.kind) else { return 0 }
         guard event.kind == .giftedSubscription else { return 1 }
-        return min(max(giftCount(in: event.message) ?? 1, 1), maxBursts)
-    }
-
-    /// Reads the count from Twitch's wording, such as "is gifting 5 Tier 1 Subs to the community". A single gift has none.
-    private static func giftCount(in message: String) -> Int? {
-        let words = message.split(separator: " ")
-        guard let index = words.firstIndex(of: "gifting"), words.indices.contains(index + 1) else { return nil }
-        return Int(words[index + 1])
+        return min(event.giftedSubCount, maxBursts)
     }
 }
 

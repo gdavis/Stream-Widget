@@ -55,7 +55,12 @@ extension Color {
 }
 
 private struct WidgetHeader: View {
+    /// The narrowest header that still has room for the supporter's name between the title and the status.
+    private static let minimumWidth: CGFloat = 480
+    /// The space the title and the status take up on each side of the supporter.
+    private static let sideWidth: CGFloat = 144
     let events: EventManager
+    @State private var hasRoom = false
 
     private var status: (title: String, color: Color) {
         if events.isLive { return ("LIVE", .mint) }
@@ -73,6 +78,39 @@ private struct WidgetHeader: View {
             Text(status.title)
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
         }
+        .overlay {
+            if hasRoom, let supporter = events.topSupporter {
+                SupporterLabel(supporter: supporter)
+                    .id(supporter)
+                    .padding(.horizontal, Self.sideWidth)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: events.topSupporter)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= Self.minimumWidth } action: { hasRoom = $0 }
+    }
+}
+
+private struct SupporterLabel: View {
+    let supporter: TopSupporter
+
+    private var total: Text {
+        if let count = supporter.giftCount {
+            return Text(" \(count)x").foregroundStyle(.yellow)
+        }
+        if let cents = supporter.donatedCents {
+            return Text(" \((Decimal(cents) / 100).formatted(.currency(code: "USD")))").foregroundStyle(.yellow)
+        }
+        return Text("")
+    }
+
+    var body: some View {
+        Text("\(Text(supporter.title.label.uppercased() + ":").foregroundStyle(.white.opacity(0.6))) \(Text(supporter.name).bold().foregroundStyle(.mint))\(total)")
+            .tracking(1.2)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(.mint.opacity(0.15), in: .capsule)
     }
 }
 
