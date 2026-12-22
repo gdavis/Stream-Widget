@@ -51,12 +51,10 @@ private final class ConfettiView: NSView {
         let pieces: Int
     }
 
-    private static let duration: TimeInterval = 2.8
-    /// How long the pieces fade out at the end, so none of them vanish while still in view.
-    private static let fadeDuration: TimeInterval = 0.5
     /// How long to wait between the bursts of one event, so a bigger gift plays for longer.
     private static let gap: TimeInterval = 0.18
-    private static let steps = 60
+    /// The time between the points of a piece's flight.
+    private static let step: TimeInterval = 0.045
     /// How quickly the air slows a piece, per second.
     private static let drag: CGFloat = 3
     /// Gravity, in widget heights per second squared.
@@ -89,7 +87,6 @@ private final class ConfettiView: NSView {
     func play(_ burst: Int, bursts: Int) {
         guard burst != playedBurst else { return }
         playedBurst = burst
-        guard bounds.height > 0 else { return }
         let generation = generation
         Task { [weak self] in
             for _ in 0..<bursts {
@@ -121,16 +118,20 @@ private final class ConfettiView: NSView {
     }
 
     private func launch(_ popper: Popper) {
-        guard let root = layer else { return }
-        let pieces = (0..<popper.pieces).map { _ in makePiece(from: popper) }
-        for piece in pieces { root.addSublayer(piece) }
-        Task {
-            try? await Task.sleep(for: .seconds(Self.duration + 0.1))
-            for piece in pieces { piece.removeFromSuperlayer() }
+        // without any height there's no gravity, so pieces would never land
+        guard let root = layer, bounds.height > 0 else { return }
+        for _ in 0..<popper.pieces {
+            let (piece, duration) = makePiece(from: popper)
+            root.addSublayer(piece)
+            Task {
+                try? await Task.sleep(for: .seconds(duration))
+                piece.removeFromSuperlayer()
+            }
         }
     }
 
-    private func makePiece(from popper: Popper) -> CALayer {
+    /// A piece in flight, and how long it takes to fall out of view.
+    private func makePiece(from popper: Popper) -> (piece: CALayer, duration: TimeInterval) {
         let isRound = Bool.random()
         let width = CGFloat.random(in: 6...10)
         let piece = CALayer()
@@ -139,28 +140,27 @@ private final class ConfettiView: NSView {
         piece.backgroundColor = Self.colors.randomElement()?.cgColor
         piece.position = popper.origin
 
+        let points = trajectory(from: popper, clearance: hypot(piece.bounds.width, piece.bounds.height) / 2)
+        let duration = TimeInterval(points.count - 1) * Self.step
         let flight = CAKeyframeAnimation(keyPath: "position")
-        flight.values = trajectory(from: popper)
+        flight.values = points
 
         let spin = CABasicAnimation(keyPath: "transform.rotation.z")
         spin.fromValue = 0
-        spin.toValue = CGFloat.random(in: 2...6) * .pi * (Bool.random() ? 1 : -1)
+        spin.toValue = CGFloat.random(in: 0.7...2.1) * .pi * duration * (Bool.random() ? 1 : -1)
 
-        let fade = CAKeyframeAnimation(keyPath: "opacity")
-        fade.values = [1, 1, 0]
-        fade.keyTimes = [0, 1 - Self.fadeDuration / Self.duration, 1].map { NSNumber(value: $0) }
-
-        for animation in [flight, spin, fade] {
-            animation.duration = Self.duration
+        for animation in [flight, spin] {
+            animation.duration = duration
             animation.fillMode = .forwards
             animation.isRemovedOnCompletion = false
             piece.add(animation, forKey: animation.keyPath)
         }
-        return piece
+        return (piece, duration)
     }
 
     /// Where a piece is at each step after being thrown out of the burst, slowed by the air and pulled down by gravity.
-    private func trajectory(from popper: Popper) -> [NSValue] {
+    /// It ends once the piece's center is more than `clearance` below the bottom edge.
+    private func trajectory(from popper: Popper, clearance: CGFloat) -> [NSValue] {
         let angle = CGFloat.random(in: popper.angles)
         let power = CGFloat.random(in: 0.35...1)
         // a burst near the top still gets enough force to rise a little
@@ -170,14 +170,13 @@ private final class ConfettiView: NSView {
             x: cos(angle) * power * Self.spread * bounds.width,
             y: sin(angle) * power * Self.lift * reach * (sin(angle) > 0 ? 1 : Self.downwardShare)
         )
-        let step = Self.duration / TimeInterval(Self.steps)
-        let slowing = exp(-Self.drag * step)
-        let pull = Self.gravity * bounds.height * step
+        let slowing = exp(-Self.drag * Self.step)
+        let pull = Self.gravity * bounds.height * Self.step
         var point = popper.origin
         var points = [NSValue(point: point)]
-        for _ in 0..<Self.steps {
-            point.x += speed.x * step
-            point.y += speed.y * step
+        while point.y >= -clearance {
+            point.x += speed.x * Self.step
+            point.y += speed.y * Self.step
             speed.x *= slowing
             speed.y = speed.y * slowing - pull
             points.append(NSValue(point: point))
