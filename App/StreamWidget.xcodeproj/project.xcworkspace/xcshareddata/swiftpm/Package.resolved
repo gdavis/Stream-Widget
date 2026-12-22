@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/gdavis/LocalMCP",
       "state" : {
-        "branch" : "main",
-        "revision" : "9d28e75ec9f9aaa14ae8aa1b56e29e0d1fd4ac88"
+        "revision" : "9d28e75ec9f9aaa14ae8aa1b56e29e0d1fd4ac88",
+        "version" : "0.1.0"
       }
     },
     {

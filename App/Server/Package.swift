@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v27)],
     products: [.library(name: "StreamServer", targets: ["StreamServer", "StreamEvents", "StreamHistory", "StreamProjects", "StreamTwitch"])],
     dependencies: [
-        .package(url: "https://github.com/gdavis/LocalMCP", branch: "main"),
+        .package(url: "https://github.com/gdavis/LocalMCP", from: "0.1.0"),
         .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "1.0.0")
     ],
     targets: [
