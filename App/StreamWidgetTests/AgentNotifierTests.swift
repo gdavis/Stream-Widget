@@ -14,8 +14,6 @@ struct AgentNotifierTests {
 
     private let delivery = Delivery()
     private let defaults = UserDefaults(suiteName: UUID().uuidString)!
-    private let claude = ClientIdentity(path: "/versions/1/claude", signingID: "com.anthropic.claude-code", team: "TEAM1")
-    private let codex = ClientIdentity(path: "/Applications/Codex.app/codex", signingID: "com.openai.codex", team: "TEAM2")
 
     private func notifier() -> AgentNotifier {
         AgentNotifier(delivery: delivery, defaults: defaults)
@@ -66,28 +64,5 @@ struct AgentNotifierTests {
         notifier.isEnabled = false
         notifier.isEnabled = true
         #expect(delivery.prepared == 1)
-    }
-
-    @Test func eachClientKeepsItsOwnHostApp() {
-        var apps = HostApps()
-        apps.record("com.openai.codex", for: codex)
-        apps.record("com.apple.Terminal", for: claude)
-        #expect(apps.bundleID(for: codex) == "com.openai.codex")
-        #expect(apps.bundleID(for: claude) == "com.apple.Terminal")
-    }
-
-    @Test func aClientsLatestHostAppReplacesTheLast() {
-        var apps = HostApps()
-        let updated = ClientIdentity(path: "/versions/2/claude", signingID: claude.signingID, team: claude.team)
-        apps.record("com.apple.Terminal", for: claude)
-        apps.record("com.googlecode.iterm2", for: updated)
-        #expect(apps.bundleID(for: claude) == "com.googlecode.iterm2")
-    }
-
-    @Test func aClientWithNoHostAppForgetsTheOldOne() {
-        var apps = HostApps()
-        apps.record("com.apple.Terminal", for: claude)
-        apps.record(nil, for: claude)
-        #expect(apps.bundleID(for: claude) == nil)
     }
 }

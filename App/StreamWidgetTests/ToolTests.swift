@@ -106,37 +106,6 @@ final class ToolTests {
         #expect(manager.events == [task])
     }
 
-    @Test func tasksStopWhenTheirAgentDisconnects() async throws {
-        manager.startSession()
-        let router = try await SessionRouter { [manager] action in
-            guard case .startTask(let message, let work, let project) = action else { throw CancellationError() }
-            return try manager.publish(message, work: work, project: project, isTask: true, from: "claude")
-        } alert: { _, _ in
-        } report: { [manager] event in
-            if case .abandoned(let tasks) = event { manager.abandon(tasks) }
-        }
-        var headers = [("Accept", "application/json, text/event-stream"), ("Content-Type", "application/json")]
-        func send(_ method: String = "POST", _ body: String = "") async throws -> HTTPResponse {
-            let response = try await router.handle(HTTPRequest(method: method, headerFields: headers, body: Data(body.utf8), path: "/mcp"))
-            if case .stream(let events) = response.body { for try await _ in events {} }
-            return response
-        }
-        let started = try await send("POST", """
-            {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": \
-            {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}}
-            """)
-        headers.append((HTTPHeaderName.sessionID, try #require(started.headers[HTTPHeaderName.sessionID])))
-        headers.append(("MCP-Protocol-Version", "2025-06-18"))
-        _ = try await send("POST", #"{"jsonrpc": "2.0", "method": "notifications/initialized"}"#)
-        _ = try await send("POST", """
-            {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "start_task", "arguments": {"message": "Building"}}}
-            """)
-        #expect(manager.events.map(\.status) == [.active])
-        #expect(try await send("DELETE").statusCode == 200)
-        #expect(manager.events.map(\.status) == [nil])
-        await router.shutdown()
-    }
-
     private func isRejected(_ tool: String, _ arguments: [String: Value], by client: Client) async -> Bool {
         do { return try await client.callTool(name: tool, arguments: arguments).isError }
         catch { return true }

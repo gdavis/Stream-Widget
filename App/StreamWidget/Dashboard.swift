@@ -1,5 +1,5 @@
 import StreamEvents
-import StreamServer
+import LocalMCP
 import SwiftUI
 
 struct Dashboard: View {
@@ -45,7 +45,7 @@ private struct SessionPanel: View {
 }
 
 private struct ServerPanel: View {
-    let server: ServerModel
+    let server: LocalServer
 
     var body: some View {
         GroupBox {
@@ -68,7 +68,7 @@ private struct ServerPanel: View {
                         .lineLimit(1)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(StreamServer.endpoint)
+                    Text(server.configuration.endpoint)
                         .font(.callout.monospaced())
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)

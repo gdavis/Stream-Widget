@@ -1,4 +1,5 @@
 import Foundation
+import LocalMCP
 import StreamEvents
 import StreamServer
 
@@ -6,7 +7,7 @@ import StreamServer
 final class Runtime {
     let history: HistoryModel
     let events: EventManager
-    let server: ServerModel
+    let server: LocalServer
     let twitch: TwitchModel
     let projects: ProjectsModel
     let widget: WidgetController
@@ -17,7 +18,12 @@ final class Runtime {
     init() {
         history = HistoryModel()
         events = EventManager(store: history.store)
-        server = ServerModel(events: events, notifier: notifier)
+        let agents = AgentPublisher(events: events, notifier: notifier)
+        server = LocalServer(configuration: .streamWidget) {
+            await agents.makeServer(for: $0)
+        } onSessionEnd: {
+            agents.end($0)
+        }
         projects = ProjectsModel(events: events)
         let images = ChatImages()
         twitch = TwitchModel(events: events, images: images)

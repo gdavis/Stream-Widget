@@ -16,22 +16,6 @@ public protocol NotificationDelivery {
     func deliver(_ notification: AgentNotification)
 }
 
-/// The app each approved client runs in, found when the client last asked for access.
-public struct HostApps: Sendable {
-    private var entries: [(client: ClientIdentity, bundleID: String)] = []
-
-    public init() {}
-
-    public mutating func record(_ bundleID: String?, for client: ClientIdentity) {
-        entries.removeAll { $0.client.matches(client) }
-        if let bundleID { entries.append((client, bundleID)) }
-    }
-
-    public func bundleID(for client: ClientIdentity) -> String? {
-        entries.first { $0.client.matches(client) }?.bundleID
-    }
-}
-
 /// Tells the streamer, privately, when an agent needs them. Nothing here reaches the widget or history.
 @MainActor
 @Observable

@@ -1,3 +1,4 @@
+import LocalMCP
 import StreamProjects
 import SwiftUI
 
@@ -8,7 +9,7 @@ struct IntegrationsPage: View {
 
     var body: some View {
         Form {
-            AgentsSection(approvals: approvals)
+            ApprovedClientsSection(approvals: approvals)
             Section("Services") {
                 Toggle(isOn: $projects.showsCommits) {
                     Text("Git")

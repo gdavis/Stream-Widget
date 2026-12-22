@@ -1,5 +1,5 @@
 {
-  "originHash" : "52c949075a0ba685944977c8dce1d7a096b965532b8be2bedd5bd7c0ce2986bc",
+  "originHash" : "21134ae99667b45fd2e09367efc97b05c8710aea5771745476b11daffe409236",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "0b534dc28f5f9e19149ed9b348515c8c1dd37454",
         "version" : "5.0.0-beta.4"
+      }
+    },
+    {
+      "identity" : "localmcp",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/gdavis/LocalMCP",
+      "state" : {
+        "branch" : "main",
+        "revision" : "9d28e75ec9f9aaa14ae8aa1b56e29e0d1fd4ac88"
       }
     },
     {

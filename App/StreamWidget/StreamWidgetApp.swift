@@ -1,3 +1,4 @@
+import LocalMCP
 import SwiftUI
 
 @main
@@ -6,19 +7,22 @@ enum EntryPoint {
     static func main() {
         switch CommandLine.arguments.dropFirst().first {
         case "--diagnose-client":
-            for process in ClientProcess.ancestry(from: getppid()) {
-                print(process.pid, process.path, process.signingID ?? "No signing identifier", process.team ?? "No verified team")
-            }
-        case "--mcp-headers":
-            do { try HelperChannel.printHeaders() }
-            catch {
-                FileHandle.standardError.write(Data("Check Stream Widget for an access request, then reconnect.\n".utf8))
-                exit(1)
-            }
+            HeaderHelper.printLaunchChain()
+        case HeaderHelper.argument:
+            HeaderHelper.run(for: .streamWidget)
         default:
             StreamWidgetApp.main()
         }
     }
+}
+
+extension LocalServer.Configuration {
+    static let streamWidget = Self(
+        appName: "Stream Widget",
+        identifier: "local.streamwidget.StreamWidget",
+        port: 8787,
+        accessDescription: "This client can publish messages to the widget visible on your stream."
+    )
 }
 
 struct StreamWidgetApp: App {
