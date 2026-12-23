@@ -111,7 +111,7 @@ extension Server {
 
     private static let instructions = """
         Stream Widget shows the user's development progress to viewers of their live stream. \
-        Nothing is published unless the streamer has started a session in the app.
+        Nothing is published unless a session is running in the app.
         - \(startRule) \(loadRule) Give it one sentence about the task, such as "Fixing the restore button." \(projectRule)
         - \(milestoneRule)
         - When the work is done or abandoned, call update_task with its id, status completed or failed, \

@@ -12,6 +12,7 @@ struct SettingsPage: View {
 
     var body: some View {
         Form {
+            StartupSettings()
             Section("Widget") {
                 Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
                 Toggle("Show the community pane", isOn: $widget.showsCommunity)

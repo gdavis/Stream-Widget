@@ -12,7 +12,7 @@ A self-contained macOS companion for software development streams. Combine agent
 - Donations are out of scope. PayPal donations are planned in `TODO.md`.
 
 ## Runtime and lifecycle
-The app owns a runtime coordinator and independently managed services. Launching the app permits configuration and previews. A Start Session action starts or ensures the local server, MCP endpoint, Twitch connection and selected widget windows are running, and begins a new session. Ending a session stops public publication and finalizes history; the app may remain running for configuration. Provide independent service status, start/stop controls, reconnect handling and graceful shutdown. A failed Twitch connection must not disable local widgets or MCP. Starting a session does not itself start an OBS broadcast.
+The app owns a runtime coordinator and independently managed services. Launching the app begins a session, and after one ends a Start Session action begins the next. Starting a session starts or ensures the local server, MCP endpoint, Twitch connection and selected widget windows are running. Ending a session stops public publication and finalizes history; the app may remain running for configuration. Provide independent service status, start/stop controls, reconnect handling and graceful shutdown. A failed Twitch connection must not disable local widgets or MCP. Starting a session does not itself start an OBS broadcast.
 
 Bind Vapor to loopback on port 8787. Authenticate MCP requests. Keep credentials out of logs and persisted public events.
 
@@ -90,7 +90,7 @@ The app posts a silent macOS banner, with no sound, when an agent needs the stre
 - Settings has one switch, on by default. The Simulator has its own switch, off by default and never saved, that lets its failing task and an "Agent needs attention" sample post banners.
 - Authorization is requested at launch when the switch is on, and again when it's turned on. If macOS denies it, nothing is posted.
 
-While a session is live, the app also writes a one-line reminder to `~/Library/Application Support/Stream Widget/live-session-reminder.txt`, and deletes it when the session ends and at launch. A `UserPromptSubmit` hook in the streamer's Claude Code user settings prints that file, so each message carries the reminder while live and nothing otherwise. The reminder's text comes from the same rules.
+While a session is live, the app also writes a one-line reminder to `~/Library/Application Support/Stream Widget/live-session-reminder.txt`, and deletes it when the session ends. A `UserPromptSubmit` hook in the streamer's Claude Code user settings prints that file, so each message carries the reminder while live and nothing otherwise. The reminder's text comes from the same rules.
 
 Hooks only remind. They don't publish rows: they see turns, not commit-sized tasks, and can only signal working or done, since a stream-safe summary can't be taken from prompts or tool output. A hook-driven row would also duplicate or conflict with the agent's own task rows. Codex has its own hook system, not yet set up.
 
@@ -134,7 +134,7 @@ Double-clicking a message in the Dashboard, or choosing **Edit…** from its con
 A search bar in History finds messages by their text or sender across every saved session, including the running one. Every word has to match; case and accents don't matter. Results are grouped by session, newest first, up to 500 messages, and can be limited to Project or Community. Removed messages are included and marked. Choosing a result opens its session at that message.
 
 ## Dock, menu bar and settings
-Stream Widget runs as a regular app in the Dock. It opens the Dashboard and the widget at launch, and clicking its Dock icon brings the Dashboard back. Hiding the widget lasts until the next launch or session. Hiding the app leaves the widget on screen, so it stays on stream.
+Stream Widget runs as a regular app in the Dock. It starts a session and opens the Dashboard and the widget at launch, and clicking its Dock icon brings the Dashboard back. Hiding the widget lasts until the next launch or session. Hiding the app leaves the widget on screen, so it stays on stream. Settings can have macOS open the app at login, which is off by default.
 
 The menu bar icon is a short menu: Show Dashboard, Show or Hide Widget, Start or End Session, and Quit. Everything else is in the main window, whose toolbar has a Show or Hide Widget toggle on every page: the Dashboard shows session state and elapsed time and server and Twitch status, and adds log entries; Integrations lists connected agents; Settings configures Twitch, widget appearance and history. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
 
