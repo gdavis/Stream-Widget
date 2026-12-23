@@ -19,6 +19,8 @@ struct FeedList: NSViewRepresentable {
     /// A row to keep in place, whatever arrives.
     let held: StreamEvent.ID?
     let style: FeedStyle
+    /// How long a row stays before it fades out, or nothing to keep it.
+    let fadeDelay: TimeInterval?
     /// Whether the list stays on its newest row. Scrolling back turns it off, and setting it returns to the newest row.
     @Binding var isFollowing: Bool
     /// Whether there are rows below the ones in view while a row is held.
@@ -37,6 +39,7 @@ struct FeedList: NSViewRepresentable {
         context.coordinator.newerChanged = { hasNewer = $0 }
         context.coordinator.held = held
         context.coordinator.style = style
+        context.coordinator.fade.delay = fadeDelay
         context.coordinator.show(entries)
         if isFollowing { context.coordinator.jumpToLatest() }
     }
@@ -52,7 +55,14 @@ final class FeedController: NSObject {
         didSet {
             if oldValue != nil, staysOnLatest { slideToLatest() }
             if oldValue == nil { reportNewer() }
+            if oldValue != held {
+                if let oldValue { changedAt[oldValue] = .now }
+                updateFade()
+            }
         }
+    }
+    var fade = RowFade() {
+        didSet { if fade != oldValue { updateFade() } }
     }
     var style = FeedStyle() {
         didSet { if style != oldValue { styleChanged() } }
@@ -68,6 +78,9 @@ final class FeedController: NSObject {
     private var heights: [StreamEvent.ID: CGFloat] = [:]
     private var measuredWidth: CGFloat = 0
     private var isFollowing = true
+    /// When rows last changed their text or status, or stopped being held.
+    private var changedAt: [StreamEvent.ID: Date] = [:]
+    private var fadeTimer: Task<Void, Never>?
 
     private var staysOnLatest: Bool { isFollowing && held == nil }
     private var clip: NSClipView { scrollView.contentView }
@@ -84,6 +97,7 @@ final class FeedController: NSObject {
         list.rowClicked = { [weak self] in self?.rowClicked(at: $0) }
         list.register(FeedItem.self, forItemWithIdentifier: FeedItem.identifier)
         scrollView.documentView = list
+        (scrollView as? FeedScrollView)?.scrolled = { [weak self] in self?.fade.restartedAt = .now }
         scrollView.drawsBackground = false
         scrollView.clipsToBounds = true
         scrollView.automaticallyAdjustsContentInsets = false
@@ -102,9 +116,13 @@ final class FeedController: NSObject {
         guard ids != order || !changed.isEmpty else { return }
         let added = order.isEmpty ? [] : ids.filter { entries[$0] == nil }
         let moved = movedToEnd(of: ids)
+        for entry in changed where entries[entry.id].map({ $0.message != entry.message || $0.status != entry.status }) ?? false {
+            changedAt[entry.id] = .now
+        }
         entries = Dictionary(uniqueKeysWithValues: new.map { ($0.id, $0) })
         order = ids
         heights = heights.filter { entries[$0.key] != nil }
+        changedAt = changedAt.filter { entries[$0.key] != nil }
         for entry in changed {
             heights[entry.id] = nil
             item(for: entry.id)?.show(row(for: entry))
@@ -124,6 +142,7 @@ final class FeedController: NSObject {
             for (id, top) in earlier where id != moved { closeGap(id, from: top) }
             fadeIn(moved)
         }
+        updateFade()
     }
 
     /// The row that went from an earlier place to the end, such as a task that finished.
@@ -142,6 +161,7 @@ final class FeedController: NSObject {
     func jumpToLatest() {
         guard !isFollowing else { return }
         isFollowing = true
+        fade.restartedAt = .now
         slideToLatest()
     }
 
@@ -152,7 +172,7 @@ final class FeedController: NSObject {
     }
 
     private func rowClicked(at path: IndexPath) {
-        guard let id = source.itemIdentifier(for: path), let entry = entries[id] else { return }
+        guard let id = source.itemIdentifier(for: path), let entry = entries[id], !isFaded(id) else { return }
         spotlight.show(entry, in: self)
     }
 
@@ -255,6 +275,27 @@ final class FeedController: NSObject {
         item(for: id)?.view.layer?.add(fade, forKey: "fade")
     }
 
+    /// When a row is due to fade. Nothing fades while the streamer is reading back.
+    private func fadeDate(of id: StreamEvent.ID) -> Date? {
+        guard isFollowing, id != held, let entry = entries[id] else { return nil }
+        return fade.date(for: entry, changedAt: changedAt[id])
+    }
+
+    private func isFaded(_ id: StreamEvent.ID) -> Bool {
+        fadeDate(of: id).map { $0 <= .now } ?? false
+    }
+
+    /// Shows or fades the loaded rows, and waits for the next one that's due.
+    private func updateFade() {
+        fadeTimer?.cancel()
+        for id in order { item(for: id)?.setFaded(isFaded(id)) }
+        guard let next = order.lazy.compactMap({ self.fadeDate(of: $0) }).filter({ $0 > .now }).min() else { return }
+        fadeTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(next.timeIntervalSinceNow))
+            if !Task.isCancelled { self?.updateFade() }
+        }
+    }
+
     private func scroll(to y: CGFloat) {
         guard clip.bounds.minY != y else { return }
         clip.setBoundsOrigin(NSPoint(x: 0, y: y))
@@ -263,9 +304,10 @@ final class FeedController: NSObject {
 
     @objc private func userScrolled() {
         let isAtBottom = clip.bounds.minY >= bottom - 8
-        guard isAtBottom != isFollowing else { return }
+        let changed = isAtBottom != isFollowing
         isFollowing = isAtBottom
-        followingChanged(isAtBottom)
+        fade.restartedAt = .now
+        if changed { followingChanged(isAtBottom) }
     }
 
     @objc private func sizeChanged() {
@@ -286,7 +328,7 @@ final class FeedController: NSObject {
     }
 
     private func row(for entry: StreamEvent) -> FeedRow {
-        FeedRow(entry: entry, images: images, spotlight: spotlight, style: style) { [weak self] height in
+        FeedRow(entry: entry, images: images, spotlight: spotlight, style: style, isFaded: isFaded(entry.id)) { [weak self] height in
             // the report arrives during layout, which can't start another one
             Task { self?.heightChanged(height, of: entry.id) }
         }
@@ -370,6 +412,16 @@ private final class FeedLayout: NSCollectionViewLayout {
 }
 
 private final class FeedScrollView: NSScrollView {
+    /// Called for a vertical scroll, even when the rows are too few to move.
+    var scrolled: () -> Void = {}
+
+    override class var isCompatibleWithResponsiveScrolling: Bool { true }
+
+    override func scrollWheel(with event: NSEvent) {
+        super.scrollWheel(with: event)
+        if event.scrollingDeltaY != 0 { scrolled() }
+    }
+
     // a collection view turns its scroll view's scrollers on by itself
     override var hasVerticalScroller: Bool {
         get { false }
@@ -410,6 +462,12 @@ private final class FeedItem: NSCollectionViewItem {
         // without this, some rows stay blank
         host.needsLayout = true
     }
+
+    func setFaded(_ isFaded: Bool) {
+        guard var row = host.rootView, row.isFaded != isFaded else { return }
+        row.isFaded = isFaded
+        show(row)
+    }
 }
 
 private struct FeedRow: View {
@@ -417,21 +475,23 @@ private struct FeedRow: View {
     let images: ChatImages
     let spotlight: Spotlight
     let style: FeedStyle
+    var isFaded = false
     /// Called when the row needs a different height. Without it, the row only takes the space it needs.
     var heightChanged: ((CGFloat) -> Void)?
 
     var body: some View {
         let row = WidgetRow(entry: entry)
-            // a reused row would otherwise keep the last entry's state
-            .id(entry.id)
             .lineLimit(style.lineLimit)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .modifier(WidgetText())
             .animation(spotlight.fade) { $0.opacity(spotlight.isShowing(entry.id) ? 0 : 1) }
+            .animation(.easeOut(duration: isFaded ? 1 : 0.15)) { $0.opacity(isFaded ? 0 : 1) }
             .environment(\.widgetFont, style.font)
             .environment(\.widgetScale, style.scale)
             .environment(images)
+            // a reused row would otherwise keep the last entry's state
+            .id(entry.id)
         if let heightChanged {
             row
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heightChanged($0) }

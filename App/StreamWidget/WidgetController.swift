@@ -3,6 +3,22 @@ import OSLog
 import StreamEvents
 import SwiftUI
 
+/// How long a pane keeps a row before fading it out.
+enum FadeDelay: Int, CaseIterable {
+    case never = 0
+    case thirtySeconds = 30
+    case oneMinute = 60
+    case twoMinutes = 120
+    case fiveMinutes = 300
+    case tenMinutes = 600
+
+    var interval: TimeInterval? { self == .never ? nil : TimeInterval(rawValue) }
+
+    fileprivate init(savedAs key: String) {
+        self = (UserDefaults.standard.object(forKey: key) as? Int).flatMap(Self.init) ?? .twoMinutes
+    }
+}
+
 @MainActor
 @Observable
 final class WidgetController {
@@ -15,6 +31,8 @@ final class WidgetController {
     private static let showsCommunityKey = "WidgetShowsCommunity"
     private static let communityLineLimitKey = "WidgetCommunityLineLimit"
     private static let showsConfettiKey = "WidgetShowsConfetti"
+    private static let projectFadeDelayKey = "WidgetProjectFadeDelay"
+    private static let communityFadeDelayKey = "WidgetCommunityFadeDelay"
     var opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 0.88 {
         didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) }
     }
@@ -45,6 +63,12 @@ final class WidgetController {
     var showsConfetti = UserDefaults.standard.object(forKey: showsConfettiKey) as? Bool ?? true {
         didSet { UserDefaults.standard.set(showsConfetti, forKey: Self.showsConfettiKey) }
     }
+    var projectFadeDelay = FadeDelay(savedAs: projectFadeDelayKey) {
+        didSet { UserDefaults.standard.set(projectFadeDelay.rawValue, forKey: Self.projectFadeDelayKey) }
+    }
+    var communityFadeDelay = FadeDelay(savedAs: communityFadeDelayKey) {
+        didSet { UserDefaults.standard.set(communityFadeDelay.rawValue, forKey: Self.communityFadeDelayKey) }
+    }
     /// Goes up each time confetti should go off.
     private(set) var confettiBurst = 0
     /// How many bursts the latest celebration has.
@@ -68,6 +92,10 @@ final class WidgetController {
 
     func lineLimit(for category: StreamEvent.Category) -> Int? {
         category == .community ? communityLineLimit : nil
+    }
+
+    func fadeDelay(for category: StreamEvent.Category) -> TimeInterval? {
+        (category == .community ? communityFadeDelay : projectFadeDelay).interval
     }
 
     func celebrate(_ event: StreamEvent) {

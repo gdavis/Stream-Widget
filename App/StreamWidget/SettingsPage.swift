@@ -21,6 +21,8 @@ struct SettingsPage: View {
                     Divider()
                     ForEach(1...10, id: \.self) { Text("^[\($0) line](inflect: true)").tag(Int?.some($0)) }
                 }
+                FadeDelayPicker(title: "Fade out project messages", selection: $widget.projectFadeDelay)
+                FadeDelayPicker(title: "Fade out community messages", selection: $widget.communityFadeDelay)
                 Picker("Font", selection: $widget.font) {
                     ForEach(WidgetFont.system, id: \.self) { Text($0.title).tag($0) }
                     Divider()
@@ -79,6 +81,33 @@ struct SettingsPage: View {
     private func choose(_ retention: HistoryRetention) {
         expiredCount = history.expiredSessionCount(for: retention)
         if expiredCount > 0 { pending = retention } else { history.keep(retention) }
+    }
+}
+
+private struct FadeDelayPicker: View {
+    let title: String
+    @Binding var selection: FadeDelay
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(FadeDelay.allCases, id: \.self) { delay in
+                Text(delay.title).tag(delay)
+                if delay == .never { Divider() }
+            }
+        }
+    }
+}
+
+private extension FadeDelay {
+    var title: String {
+        switch self {
+        case .never: "Never"
+        case .thirtySeconds: "After 30 seconds"
+        case .oneMinute: "After 1 minute"
+        case .twoMinutes: "After 2 minutes"
+        case .fiveMinutes: "After 5 minutes"
+        case .tenMinutes: "After 10 minutes"
+        }
     }
 }
 

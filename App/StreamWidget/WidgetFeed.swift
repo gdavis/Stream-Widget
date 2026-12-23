@@ -23,6 +23,7 @@ struct WidgetFeed: View {
             spotlight: widget.spotlight,
             held: held,
             style: FeedStyle(lineLimit: widget.lineLimit(for: category), font: widget.font, scale: widget.textScale),
+            fadeDelay: widget.fadeDelay(for: category),
             isFollowing: $isFollowing,
             hasNewer: $hasNewer
         )

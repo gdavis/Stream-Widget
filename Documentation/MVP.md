@@ -18,10 +18,17 @@ Bind Vapor to loopback on port 8787. Authenticate MCP requests. Keep credentials
 
 ## Widgets
 ### Session log
-One terminal-style widget with two independent feeds, project and community, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow for its text size, which Settings changes from 10 to 24 points. Rows use monospaced type unless Settings picks another font, subdued timestamps, source icons and restrained accents. New rows enter at the bottom and older ones scroll away. Community milestones get brief emphasis. Raw prompts and tool output are never shown.
+One terminal-style widget with two independent feeds, project and community, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow for its text size, which Settings changes from 10 to 24 points. Rows use monospaced type unless Settings picks another font, subdued timestamps, source icons and restrained accents. New rows enter at the bottom and older ones scroll away or fade out. Community milestones get brief emphasis. Raw prompts and tool output are never shown.
 
 - **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
 - **Community:** Twitch chat and events. It can be hidden in Settings. Messages show in full, like in Twitch chat, unless Settings limits them to between 1 and 10 lines.
+
+Rows fade out after a time set separately for each pane in Settings: 30 seconds, 1, 2, 5 or 10 minutes, or never. It starts at 2 minutes.
+
+- A row's time counts from when it arrived or finished, and starts again when its text or status changes. A working task stays until it finishes.
+- Scrolling a pane brings all of its rows back with their full time. While it's scrolled back, nothing fades.
+- A highlighted message gets its full time again when it closes.
+- Fading only hides a row from the widget. A faded row can't be clicked, and it stays in the Dashboard and History.
 
 Every event has a category, `project` or `community`, named for what it's about rather than how long it lasts. The app sets it from the event's source. Agents send only a type of work (`feature`, `bug`, `refactor`, `design`, `test`, `docs`, `performance` or `setup`) and a project, so they can't post something that looks like it came from a viewer.
 

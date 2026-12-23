@@ -80,8 +80,7 @@ Research first:
 - More categories, such as `activity` for small progress updates. Agents
   would then choose the category, but never a pane, so the layout can change
   without changing the agents.
-- Let the streamer assign categories to panes, and set how long each pane
-  keeps its messages.
+- Let the streamer assign categories to panes.
 
 ## More Twitch events
 
