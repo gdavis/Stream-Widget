@@ -20,6 +20,17 @@ struct SettingsPage: View {
                     Divider()
                     ForEach(1...10, id: \.self) { Text("^[\($0) line](inflect: true)").tag(Int?.some($0)) }
                 }
+                Picker("Font", selection: $widget.font) {
+                    ForEach(WidgetFont.system, id: \.self) { Text($0.title).tag($0) }
+                    Divider()
+                    ForEach(WidgetFont.installed, id: \.self) { Text($0.title).tag($0) }
+                }
+                LabeledContent("Font size") {
+                    Slider(value: $widget.fontSize, in: 10...24, step: 1).accessibilityLabel("Font size")
+                    Text("\(Int(widget.fontSize)) pt")
+                        .monospacedDigit()
+                        .frame(width: 44, alignment: .trailing)
+                }
                 LabeledContent("Background opacity") {
                     Slider(value: $widget.opacity, in: 0...1).accessibilityLabel("Background opacity")
                     Text(widget.opacity, format: .percent.precision(.fractionLength(0)))

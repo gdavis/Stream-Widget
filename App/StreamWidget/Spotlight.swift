@@ -5,13 +5,24 @@ import SwiftUI
 @MainActor
 @Observable
 final class Spotlight {
-    private static let animation = Animation.easeInOut(duration: 0.4)
+    private static let duration: TimeInterval = 0.4
+    private static let animation = Animation.easeInOut(duration: duration)
     /// Stays set while the message shrinks back into its row.
     private(set) var entry: StreamEvent?
     /// Where the message's row is in the widget, or nothing when it's out of view.
     private(set) var row: CGRect?
     private(set) var isOpen = false
     @ObservationIgnored private weak var feed: FeedController?
+    @ObservationIgnored private var closing: Task<Void, Never>?
+
+    /// Swaps the row and the message while they still overlap, at the start of growing and the end of shrinking.
+    var fade: Animation {
+        let fade = Animation.easeInOut(duration: Self.duration / 2)
+        return isOpen ? fade : fade.delay(Self.duration / 2)
+    }
+
+    /// Whether an entry's message is taking the place of its row.
+    func isShowing(_ id: StreamEvent.ID) -> Bool { isOpen && entry?.id == id }
 
     func show(_ entry: StreamEvent, in feed: FeedController) {
         guard self.entry == nil else { return }
@@ -27,15 +38,17 @@ final class Spotlight {
     func close() {
         guard isOpen, let entry else { return }
         row = feed?.frame(of: entry.id)
-        withAnimation(Self.animation) {
-            isOpen = false
-        } completion: {
-            if !self.isOpen { self.entry = nil }
+        withAnimation(Self.animation) { isOpen = false }
+        // NOTE: An animation's completion also waits for the pulse of a working task, which never ends.
+        closing = Task {
+            try? await Task.sleep(for: .seconds(Self.duration))
+            if !Task.isCancelled { self.entry = nil }
         }
     }
 
     /// Takes the message off at once, for one that was removed.
     func remove() {
+        closing?.cancel()
         isOpen = false
         entry = nil
     }
@@ -46,8 +59,6 @@ struct SpotlightView: View {
     private static let scales: [CGFloat] = Array(stride(from: 4.5, through: 0.5, by: -0.1))
     let spotlight: Spotlight
     let entry: StreamEvent
-    /// How many lines the message has in its row at most.
-    let lineLimit: Int?
     /// Whether the message is still allowed on stream.
     let isVisible: Bool
     @State private var fit: Fit?
@@ -59,15 +70,7 @@ struct SpotlightView: View {
                 Color.widget.opacity(spotlight.isOpen ? 0.92 : 0)
                 ruler(for: area.size)
                 if let fit {
-                    GrowingMessage(
-                        entry: entry,
-                        lineLimit: lineLimit,
-                        row: spotlight.row,
-                        area: area,
-                        fit: fit,
-                        progress: spotlight.isOpen ? 1 : 0
-                    )
-                        .opacity(spotlight.isOpen || spotlight.row != nil ? 1 : 0)
+                    GrowingMessage(spotlight: spotlight, entry: entry, area: area, fit: fit)
                 }
             }
         }
@@ -112,35 +115,26 @@ private struct Fit: Equatable {
     let height: CGFloat
 }
 
-/// A message on its way between its row and the whole widget. Its text wraps again at every step.
-private struct GrowingMessage: View, Animatable {
+/// A message laid out at its final size, which grows from its row by scaling so its lines never wrap again.
+private struct GrowingMessage: View {
+    let spotlight: Spotlight
     let entry: StreamEvent
-    let lineLimit: Int?
-    let row: CGRect?
     let area: CGRect
     let fit: Fit
-    nonisolated var progress: CGFloat
-
-    nonisolated var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
-    }
+    @Environment(\.widgetScale) private var rowScale
 
     var body: some View {
-        let end = CGRect(x: area.minX, y: area.midY - fit.height / 2, width: area.width, height: fit.height)
-        let start = row ?? end
-        // a message that's cut off in its row shows more lines as it grows
-        let lines = progress < 1 ? lineLimit.map { $0 + Int(progress * 40) } : nil
+        let end = CGPoint(x: area.minX, y: area.midY - fit.height / 2)
+        let row = spotlight.isOpen ? nil : spotlight.row
+        let origin = row?.origin ?? end
         WidgetRow(entry: entry)
-            .lineLimit(lines)
             .modifier(WidgetText())
-            .environment(\.widgetScale, step(from: row == nil ? fit.scale : 1, to: fit.scale))
-            .frame(width: step(from: start.width, to: end.width), alignment: .leading)
-            .fixedSize()
-            .offset(x: step(from: start.minX, to: end.minX), y: step(from: start.minY, to: end.minY))
-    }
-
-    private func step(from start: CGFloat, to end: CGFloat) -> CGFloat {
-        start + (end - start) * progress
+            .environment(\.widgetScale, fit.scale)
+            .frame(width: area.width, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            // starts with its text the same size as in the row, so the two line up as they cross-fade
+            .scaleEffect(row == nil ? 1 : rowScale / fit.scale, anchor: .topLeading)
+            .offset(x: origin.x, y: origin.y)
+            .animation(spotlight.fade) { $0.opacity(spotlight.isOpen ? 1 : 0) }
     }
 }

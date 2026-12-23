@@ -8,6 +8,9 @@ struct ChatRow: View {
     @Environment(ChatImages.self) private var images
     @Environment(\.widgetScale) private var scale
 
+    /// Whether the smaller version of an emote would look blurry.
+    private var needsLargeEmotes: Bool { scale > 1.4 }
+
     private var color: Color {
         if let chosen = entry.chat?.color.flatMap(Color.init(chatColor:)) { return chosen }
         let total = entry.sender.unicodeScalars.reduce(UInt32(0)) { $0 &+ $1.value }
@@ -24,7 +27,7 @@ struct ChatRow: View {
     /// The large version for a larger row, once it's downloaded.
     private func address(of emote: String) -> URL {
         let large = ChatImages.emote(emote, isLarge: true)
-        return scale > 1 && images.images[large] != nil ? large : ChatImages.emote(emote)
+        return needsLargeEmotes && images.images[large] != nil ? large : ChatImages.emote(emote)
     }
 
     private var name: Text {
@@ -56,7 +59,7 @@ struct ChatRow: View {
         content
             .fixedSize(horizontal: false, vertical: true)
             .modifier(Highlight(color: entry.chat?.isHighlighted == true ? Self.highlight : nil))
-            .task { await images.load(emotes.map { ChatImages.emote($0, isLarge: scale > 1) }, height: 20) }
+            .task(id: needsLargeEmotes) { await images.load(emotes.map { ChatImages.emote($0, isLarge: needsLargeEmotes) }, height: 20) }
             .task(id: badges) { await images.load(badges, height: 16) }
     }
 

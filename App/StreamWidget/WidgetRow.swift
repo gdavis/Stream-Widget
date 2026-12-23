@@ -40,7 +40,7 @@ private struct ProjectRow: View {
                     Text(entry.timestamp, format: Self.timestamp).foregroundStyle(.white.opacity(0.6))
                     TaskStatus(event: entry).lineLimit(1)
                 }
-                .font(.system(size: 11 * scale, weight: .medium, design: .monospaced))
+                .widgetFont(size: 11, weight: .medium)
             }
         }
         .modifier(highlight)

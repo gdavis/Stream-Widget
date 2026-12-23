@@ -22,7 +22,7 @@ struct WidgetFeed: View {
             images: images,
             spotlight: widget.spotlight,
             held: held,
-            lineLimit: widget.lineLimit(for: category),
+            style: FeedStyle(lineLimit: widget.lineLimit(for: category), font: widget.font, scale: widget.textScale),
             isFollowing: $isFollowing,
             hasNewer: $hasNewer
         )
@@ -44,7 +44,7 @@ private struct JumpButton: View {
     var body: some View {
         Button(action: action) {
             Label("Jump to Latest", systemImage: "arrow.down")
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .widgetFont(size: 12, weight: .semibold)
                 .foregroundStyle(.black)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)

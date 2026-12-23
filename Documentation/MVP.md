@@ -18,7 +18,7 @@ Bind Vapor to loopback on port 8787. Authenticate MCP requests. Keep credentials
 
 ## Widgets
 ### Session log
-One terminal-style widget with two independent feeds, project and community, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow. Rows use monospaced type, subdued timestamps, source icons and restrained accents. New rows enter at the bottom and older ones scroll away. Community milestones get brief emphasis. Raw prompts and tool output are never shown.
+One terminal-style widget with two independent feeds, project and community, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow for its text size, which Settings changes from 10 to 24 points. Rows use monospaced type unless Settings picks another font, subdued timestamps, source icons and restrained accents. New rows enter at the bottom and older ones scroll away. Community milestones get brief emphasis. Raw prompts and tool output are never shown.
 
 - **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
 - **Community:** Twitch chat and events. It can be hidden in Settings. Messages show in full, like in Twitch chat, unless Settings limits them to between 1 and 10 lines.
@@ -47,7 +47,7 @@ The app picks these up itself, by reading files that Git and Xcode already write
 - Xcode's build list isn't documented by Apple, so an update could break it, and it only has finished builds. Projects that keep their builds outside Xcode's default DerivedData folder aren't found.
 
 ### Highlight a message
-Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It wraps again as it grows, starting from the same line breaks as its row. It always shows the whole message, even with a line limit. Clicking again shrinks it back into its row.
+Clicking a message in either pane grows it out of its row to fill the widget, so viewers can see what's being answered. The text is as large as fits inside an equal margin on every side, and everything behind it dims. It's laid out once at its final size and starts scaled down over its row, with text the same size, so its lines never wrap again. The two cross-fade as it grows. It always shows the whole message, even with a line limit. Clicking again shrinks it back into its row.
 
 - Its pane holds still while the message is open. New messages still arrive, and its **Jump to Latest** button appears behind the open message once there are rows below the view. A pane that was on its latest message catches up when the message closes.
 - A message that's removed, on Twitch or in the Dashboard, leaves the widget at once.

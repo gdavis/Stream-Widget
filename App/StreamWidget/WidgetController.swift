@@ -10,6 +10,8 @@ final class WidgetController {
     private static let alwaysOnTopKey = "WidgetAlwaysOnTop"
     private static let opacityKey = "WidgetOpacity"
     private static let radiusKey = "WidgetCornerRadius"
+    private static let fontKey = "WidgetFont"
+    private static let fontSizeKey = "WidgetFontSize"
     private static let showsCommunityKey = "WidgetShowsCommunity"
     private static let communityLineLimitKey = "WidgetCommunityLineLimit"
     private static let showsConfettiKey = "WidgetShowsConfetti"
@@ -19,6 +21,14 @@ final class WidgetController {
     var radius = UserDefaults.standard.object(forKey: radiusKey) as? Double ?? 24 {
         didSet { UserDefaults.standard.set(radius, forKey: Self.radiusKey) }
     }
+    var font = UserDefaults.standard.string(forKey: fontKey).flatMap({ WidgetFont(identifier: $0) }) ?? .monospaced {
+        didSet { UserDefaults.standard.set(font.identifier, forKey: Self.fontKey) }
+    }
+    /// The size of a row's main text, in points. Everything else in the widget is sized to match.
+    var fontSize = UserDefaults.standard.object(forKey: fontSizeKey) as? Double ?? WidgetText.size {
+        didSet { UserDefaults.standard.set(fontSize, forKey: Self.fontSizeKey) }
+    }
+    var textScale: CGFloat { fontSize / WidgetText.size }
     var isAlwaysOnTop = UserDefaults.standard.bool(forKey: alwaysOnTopKey) {
         didSet {
             UserDefaults.standard.set(isAlwaysOnTop, forKey: Self.alwaysOnTopKey)

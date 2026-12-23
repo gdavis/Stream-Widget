@@ -2,6 +2,14 @@ import AppKit
 import StreamEvents
 import SwiftUI
 
+/// How a list's rows show their text.
+struct FeedStyle: Equatable {
+    /// How many lines a row's text can take, or nothing to show all of it.
+    var lineLimit: Int?
+    var font = WidgetFont.monospaced
+    var scale: CGFloat = 1
+}
+
 /// A scrolling list of widget rows that only draws the ones in view.
 struct FeedList: NSViewRepresentable {
     let entries: [StreamEvent]
@@ -10,8 +18,7 @@ struct FeedList: NSViewRepresentable {
     let spotlight: Spotlight
     /// A row to keep in place, whatever arrives.
     let held: StreamEvent.ID?
-    /// How many lines a row's text can take, or nothing to show all of it.
-    let lineLimit: Int?
+    let style: FeedStyle
     /// Whether the list stays on its newest row. Scrolling back turns it off, and setting it returns to the newest row.
     @Binding var isFollowing: Bool
     /// Whether there are rows below the ones in view while a row is held.
@@ -29,7 +36,7 @@ struct FeedList: NSViewRepresentable {
         context.coordinator.followingChanged = { isFollowing = $0 }
         context.coordinator.newerChanged = { hasNewer = $0 }
         context.coordinator.held = held
-        context.coordinator.lineLimit = lineLimit
+        context.coordinator.style = style
         context.coordinator.show(entries)
         if isFollowing { context.coordinator.jumpToLatest() }
     }
@@ -47,8 +54,8 @@ final class FeedController: NSObject {
             if oldValue == nil { reportNewer() }
         }
     }
-    var lineLimit: Int? {
-        didSet { if lineLimit != oldValue { lineLimitChanged() } }
+    var style = FeedStyle() {
+        didSet { if style != oldValue { styleChanged() } }
     }
     private let images: ChatImages
     private let spotlight: Spotlight
@@ -279,13 +286,13 @@ final class FeedController: NSObject {
     }
 
     private func row(for entry: StreamEvent) -> FeedRow {
-        FeedRow(entry: entry, images: images, spotlight: spotlight, lineLimit: lineLimit) { [weak self] height in
+        FeedRow(entry: entry, images: images, spotlight: spotlight, style: style) { [weak self] height in
             // the report arrives during layout, which can't start another one
             Task { self?.heightChanged(height, of: entry.id) }
         }
     }
 
-    private func lineLimitChanged() {
+    private func styleChanged() {
         let start = place(in: order)
         heights.removeAll()
         for (id, entry) in entries { item(for: id)?.show(row(for: entry)) }
@@ -307,7 +314,7 @@ final class FeedController: NSObject {
         return source.snapshot().itemIdentifiers.map { id in
             if let height = heights[id] { return height }
             guard let entry = entries[id] else { return 0 }
-            ruler.rootView = FeedRow(entry: entry, images: images, spotlight: spotlight, lineLimit: lineLimit)
+            ruler.rootView = FeedRow(entry: entry, images: images, spotlight: spotlight, style: style)
             let height = ruler.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
             heights[id] = height
             return height
@@ -409,7 +416,7 @@ private struct FeedRow: View {
     let entry: StreamEvent
     let images: ChatImages
     let spotlight: Spotlight
-    let lineLimit: Int?
+    let style: FeedStyle
     /// Called when the row needs a different height. Without it, the row only takes the space it needs.
     var heightChanged: ((CGFloat) -> Void)?
 
@@ -417,11 +424,13 @@ private struct FeedRow: View {
         let row = WidgetRow(entry: entry)
             // a reused row would otherwise keep the last entry's state
             .id(entry.id)
-            .lineLimit(lineLimit)
+            .lineLimit(style.lineLimit)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .modifier(WidgetText())
-            .opacity(spotlight.entry?.id == entry.id ? 0 : 1)
+            .animation(spotlight.fade) { $0.opacity(spotlight.isShowing(entry.id) ? 0 : 1) }
+            .environment(\.widgetFont, style.font)
+            .environment(\.widgetScale, style.scale)
             .environment(images)
         if let heightChanged {
             row
