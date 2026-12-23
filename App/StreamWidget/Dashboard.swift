@@ -116,7 +116,7 @@ private struct TwitchPanel: View {
                 }
                 Spacer()
                 if needsSettings {
-                    Button(twitch.channel == nil ? "Set Up…" : "Open Settings") { section = .settings }
+                    Button(twitch.channel == nil ? "Set Up…" : "Open Integrations") { section = .integrations }
                 }
             }
             .padding(8)

@@ -18,12 +18,12 @@ Bind Vapor to loopback on port 8787. Authenticate MCP requests. Keep credentials
 
 ## Widgets
 ### Session log
-One terminal-style widget with two independent feeds, project and community, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow for its text size, which Settings changes from 10 to 24 points. Rows use monospaced type unless Settings picks another font, subdued timestamps, source icons and restrained accents. New rows enter at the bottom and older ones scroll away or fade out. Community milestones get brief emphasis. Raw prompts and tool output are never shown.
+One terminal-style widget with two independent feeds, project and community, so fast-moving chat never pushes project work out of view. They sit side by side, or stacked when the widget is narrow for its text size, which the Widget page changes from 10 to 24 points. Rows use monospaced type unless the Widget page picks another font, subdued timestamps, source icons and restrained accents. New rows enter at the bottom and older ones scroll away or fade out. Community milestones get brief emphasis. Raw prompts and tool output are never shown.
 
 - **Project:** a high-level log of what the streamer is working on, from agents, builds, Git and the streamer. Each entry has an emoji for its type of work, matching the Gitmoji used for commits, and a short description. Without a type, it shows its source's icon.
-- **Community:** Twitch chat and events. It can be hidden in Settings. Messages show in full, like in Twitch chat, unless Settings limits them to between 1 and 10 lines.
+- **Community:** Twitch chat and events. It can be hidden on the Widget page. Messages show in full, like in Twitch chat, unless the Widget page limits them to between 1 and 10 lines.
 
-Rows fade out after a time set separately for each pane in Settings: 30 seconds, 1, 2, 5 or 10 minutes, or never. It starts at 2 minutes.
+Rows fade out after a time set separately for each pane on the Widget page: 30 seconds, 1, 2, 5 or 10 minutes, or never. It starts at 2 minutes.
 
 - A row's time counts from when it arrived or finished, and starts again when its text or status changes. A working task stays until it finishes.
 - Scrolling a pane brings all of its rows back with their full time. While it's scrolled back, nothing fades.
@@ -46,7 +46,7 @@ A task is one row in the project pane from start to finish, instead of a new row
 ### Git and Xcode events
 The app picks these up itself, by reading files that Git and Xcode already write, so they don't depend on an agent. It checks every 2 seconds, and only commits and builds made during a session are shown.
 
-- **Integrations** lists everything that can post to the project pane: approved agents, then a switch for each service. Git and Xcode start off. Services added later get a switch there too.
+- **Integrations** lists everything that can post to the widget: Twitch, approved agents, a switch for each service, then the watched projects. Git and Xcode start off. Services added later get a switch there too.
 - The streamer picks which project folders to watch. A folder covers its repository, that repository's worktrees, and any Xcode project inside them.
 - A folder that only holds repositories is scanned once, after the streamer approves the number found, and again only with **Refresh**. New repositories are never watched without approval.
   - Each repository can be switched off, and posts under its own folder name. Branch names are hidden unless switched on.
@@ -104,7 +104,7 @@ Hooks only remind. They don't publish rows: they see turns, not commit-sized tas
 Agents can only publish. No tool lets an agent read the session, chat or other agents' messages.
 
 ## Twitch integration
-Enter a channel name in Settings. The app connects to that channel's public chat while it's open, without a Twitch login, and reconnects by itself when the connection drops. Messages are only shown and saved during a real session.
+Enter a channel name on the Integrations page. The app connects to that channel's public chat while it's open, without a Twitch login, and reconnects by itself when the connection drops. Messages are only shown and saved during a real session.
 
 - **Shown:** chat with name colors, role icons and emotes, plus subs, gifted subs, raids and cheers. A batch of gifted subs is one entry. Twitch's own wording is used for subs, gifts and raids.
 - **Animated emotes:** they play in a loop in the widget while their message is in view. Other emotes stay still.
@@ -115,13 +115,13 @@ Enter a channel name in Settings. The app connects to that channel's public chat
 The approach follows `/Users/grantdavis/Workspace/Twitch-tvOS`, which reads the same chat connection with a login. Its sample messages are reused as tests.
 
 ### Optional login
-**Settings → Twitch → Sign in with Twitch** opens Twitch's approval page in the browser. Signing in with the channel's own account adds what Twitch only tells the streamer. The app never sees the password, asks only for read permissions, and keeps the login in the Keychain. The login renews itself. If Twitch stops accepting it, Settings and the Dashboard say so, and chat keeps working.
+**Integrations → Twitch → Sign in with Twitch** opens Twitch's approval page in the browser. Signing in with the channel's own account adds what Twitch only tells the streamer. The app never sees the password, asks only for read permissions, and keeps the login in the Keychain. The login renews itself. If Twitch stops accepting it, Integrations and the Dashboard say so, and chat keeps working.
 
 - **Viewer activity:** follows, channel point rewards, and bits spent on Power-ups. Follows within 30 seconds of each other share one entry. Text typed with a reward isn't shown on its line. A highlighted message stands out in chat instead of getting a line of its own.
 - **Channel activity:** hype trains, charity donations, goals reached, and poll and prediction results. Goals that weren't reached, polls without votes and canceled predictions are left out.
 - **Pictures:** Twitch's real badges in place of the role icons.
 
-These all show in the community pane and the Dashboard, each type with its own icon and color. Raids, gifted subs, hype trains and highlighted messages also get a tinted background. Each is requested separately, so a channel that can't use one still gets the rest, and Settings lists what Twitch refused.
+These all show in the community pane and the Dashboard, each type with its own icon and color. Raids, gifted subs, hype trains and highlighted messages also get a tinted background. Each is requested separately, so a channel that can't use one still gets the rest, and Integrations lists what Twitch refused.
 
 While streaming, keep the browser hidden during sign-in. The approval page shows a one-time code and the account.
 
@@ -143,7 +143,7 @@ A search bar in History finds messages by their text or sender across every save
 ## Dock, menu bar and settings
 Stream Widget runs as a regular app in the Dock. It starts a session and opens the Dashboard and the widget at launch, and clicking its Dock icon brings the Dashboard back. Hiding the widget lasts until the next launch or session. Hiding the app leaves the widget on screen, so it stays on stream. Settings can have macOS open the app at login, which is off by default.
 
-The menu bar icon is a short menu: Show Dashboard, Show or Hide Widget, Start or End Session, and Quit. Everything else is in the main window, whose toolbar has a Show or Hide Widget toggle on every page: the Dashboard shows session state and elapsed time and server and Twitch status, and adds log entries; Integrations lists connected agents; Settings configures Twitch, widget appearance and history. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
+The menu bar icon is a short menu: Show Dashboard, Show or Hide Widget, Start or End Session, and Quit. Everything else is in the main window, whose toolbar has a Show or Hide Widget toggle on every page: the Dashboard shows session state and elapsed time and server and Twitch status, and adds log entries; Widget configures the widget's window, messages and text; Integrations connects Twitch, agents, Git and Xcode; Settings configures startup, notifications and history. Include a simulator for synthetic chat, agent tasks, community events and build outcomes, with no external side effects.
 
 ## Implementation roadmap
 Steps 1 to 9 are done.

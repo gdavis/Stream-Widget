@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppSection: CaseIterable, Identifiable {
-    case dashboard, history, simulator, integrations, settings
+    case dashboard, widget, history, simulator, integrations, settings
 
     var id: Self { self }
 
@@ -11,6 +11,7 @@ enum AppSection: CaseIterable, Identifiable {
         case .history: "History"
         case .simulator: "Simulator"
         case .integrations: "Integrations"
+        case .widget: "Widget"
         case .settings: "Settings"
         }
     }
@@ -21,6 +22,7 @@ enum AppSection: CaseIterable, Identifiable {
         case .history: "clock"
         case .simulator: "testtube.2"
         case .integrations: "puzzlepiece.extension"
+        case .widget: "macwindow"
         case .settings: "gearshape"
         }
     }
@@ -52,8 +54,9 @@ struct MainWindow: View {
                 case .dashboard: Dashboard(runtime: runtime, section: $section)
                 case .history: HistoryPage(history: runtime.history, events: runtime.events)
                 case .simulator: SimulatorPage(runtime: runtime)
-                case .integrations: IntegrationsPage(approvals: runtime.server.approvals, projects: runtime.projects)
-                case .settings: SettingsPage(widget: runtime.widget, notifier: runtime.notifier, twitch: runtime.twitch, history: runtime.history)
+                case .integrations: IntegrationsPage(twitch: runtime.twitch, approvals: runtime.server.approvals, projects: runtime.projects)
+                case .widget: WidgetPage(widget: runtime.widget)
+                case .settings: SettingsPage(notifier: runtime.notifier, history: runtime.history)
                 }
             }
             .navigationTitle(section.title)

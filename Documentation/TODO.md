@@ -28,8 +28,8 @@ Approach:
   kept in the Keychain. Setup happens off stream.
 - Read chat only during live sessions, because the daily quota covers about
   5 hours of chat. Try HTTP streaming first and fall back to polling.
-- A `StreamYouTube` package target alongside `StreamTwitch`, a Settings
-  section, a Dashboard status row, Simulator samples and tests.
+- A `StreamYouTube` package target alongside `StreamTwitch`, an
+  Integrations section, a Dashboard status row, Simulator samples and tests.
 - Test on an unlisted stream.
 
 ## Pinned highlights

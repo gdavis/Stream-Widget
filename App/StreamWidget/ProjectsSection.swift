@@ -23,9 +23,10 @@ struct ProjectsSection: View {
             }
             Button("Add Project…", systemImage: "plus") { isChoosing = true }
         } header: {
-            Text("Projects to Watch")
-        } footer: {
-            Text("Git and Xcode only post from these folders and their Git worktrees, and only during a live session.")
+            SectionHeader(
+                title: "Projects to Watch",
+                subtitle: "Git commit and Xcode build messages come from these folders and their Git worktrees, for the services turned on above, during a live session."
+            )
         }
         .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.folder], allowsMultipleSelection: true) { result in
             switch result {

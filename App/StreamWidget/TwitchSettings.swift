@@ -8,7 +8,7 @@ struct TwitchSettings: View {
     private var entered: TwitchChannel? { TwitchChannel(draft) }
 
     var body: some View {
-        Section("Twitch") {
+        Section {
             LabeledContent("Channel") {
                 TextField("Channel", text: $draft, prompt: Text("Channel name"))
                     .labelsHidden()
@@ -25,10 +25,12 @@ struct TwitchSettings: View {
                     TwitchStatusLabel(twitch: twitch)
                 }
             }
-            Text("Chat, subs, gifted subs, raids and cheers show in the community pane during a session. No Twitch login needed.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
             TwitchLoginRow(twitch: twitch)
+        } header: {
+            SectionHeader(
+                title: "Twitch",
+                subtitle: "Chat, subs, gifted subs, raids and cheers show in the community pane during a session. No Twitch login needed."
+            )
         }
         .onChange(of: twitch.channel, initial: true) { draft = twitch.channel?.name ?? "" }
     }
