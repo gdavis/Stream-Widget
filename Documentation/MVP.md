@@ -41,6 +41,9 @@ The app picks these up itself, by reading files that Git and Xcode already write
 
 - **Integrations** lists everything that can post to the project pane: approved agents, then a switch for each service. Git and Xcode start off. Services added later get a switch there too.
 - The streamer picks which project folders to watch. A folder covers its repository, that repository's worktrees, and any Xcode project inside them.
+- A folder that only holds repositories is scanned once, after the streamer approves the number found, and again only with **Refresh**. New repositories are never watched without approval.
+  - Each repository can be switched off, and posts under its own folder name. Branch names are hidden unless switched on.
+  - The scan goes three levels deep and skips hidden folders, `node_modules`, symlinks and worktree folders. It refuses the home folder and anything above it, more than 200 repositories, or more than 5,000 folders.
 - Commit messages are never shown or saved. A commit only shows its branch: "Committed to main". More commits to that branch within 5 minutes share the entry: "3 commits to main". Amended commits, rebases and merges that only move the branch forward aren't counted.
 - For builds, only failures and the first success after one are shown, since agents build often: "StreamWidget build failed with 2 errors", then "StreamWidget build fixed". Failing again before it's fixed updates the same entry. File names and error text are never shown. Test runs aren't included.
 - Project folder, branch and scheme names do appear on stream.

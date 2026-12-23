@@ -32,6 +32,43 @@ struct GitCheckout: Equatable {
         }
     }
 
+    /// The repositories inside a folder, as paths relative to it. A scan doesn't look inside a repository, hidden folders,
+    /// symlinks or worktrees, which are covered by the repository they belong to.
+    static func repositories(under root: URL, home: URL = .homeDirectory, repositoryLimit: Int = 200, folderLimit: Int = 5000) throws -> [String] {
+        guard !home.resolvedComponents.starts(with: root.resolvedComponents) else { throw ScanError.tooBroad }
+        var found: [String] = []
+        var folders = [(path: "", depth: 1)]
+        var listed = 0
+        while let next = folders.popLast() {
+            listed += 1
+            guard listed <= folderLimit else { throw ScanError.tooLarge }
+            let children: [URL]
+            do {
+                children = try FileManager.default.contentsOfDirectory(
+                    at: root.appending(path: next.path), includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles
+                )
+            } catch {
+                // one unreadable folder inside shouldn't stop the scan
+                if next.path.isEmpty { throw error }
+                continue
+            }
+            for child in children where child.lastPathComponent != "node_modules" {
+                guard (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { continue }
+                let path = next.path.isEmpty ? child.lastPathComponent : "\(next.path)/\(child.lastPathComponent)"
+                if let checkout = all(in: child).first {
+                    guard !checkout.isWorktree else { continue }
+                    found.append(path)
+                    guard found.count <= repositoryLimit else { throw ScanError.tooLarge }
+                } else if next.depth < 3 {
+                    folders.append((path, next.depth + 1))
+                }
+            }
+        }
+        return found.sorted(using: .localizedStandard)
+    }
+
+    private var isWorktree: Bool { directory.deletingLastPathComponent().lastPathComponent == "worktrees" }
+
     /// The branch of every new commit in some lines of the log, oldest first. Amended and replayed commits aren't new.
     static func commits(in lines: String, endingOn branch: String?) -> [String?] {
         var branch = branch

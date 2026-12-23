@@ -34,7 +34,7 @@ final class ProjectWatcherTests {
     }
 
     private func watch(commits: Bool = true, builds showsBuilds: Bool = false) -> ProjectWatcher {
-        ProjectWatcher(folders: [project], showsCommits: commits, showsBuilds: showsBuilds, buildsFolder: builds)
+        ProjectWatcher(folders: [WatchedFolder(url: project)], showsCommits: commits, showsBuilds: showsBuilds, buildsFolder: builds)
     }
 
     @Test func onlyNewCommitsAreFound() async throws {
@@ -70,7 +70,7 @@ final class ProjectWatcherTests {
         try commit(in: worktree)
         #expect(await watcher.check() == [.commit(folder: project, branch: "fix")])
 
-        let alone = ProjectWatcher(folders: [worktree], showsCommits: true, showsBuilds: false, buildsFolder: builds)
+        let alone = ProjectWatcher(folders: [WatchedFolder(url: worktree)], showsCommits: true, showsBuilds: false, buildsFolder: builds)
         try commit(in: worktree)
         try commit()
         #expect(await alone.check() == [.commit(folder: worktree, branch: "fix")])
@@ -123,6 +123,84 @@ final class ProjectWatcherTests {
         }
         #expect(found == ["\(folder.lastPathComponent) true App \(BuildResult.failed(errors: 2))", "App-1 true App \(BuildResult.succeeded)"])
         #expect(await watcher.check().isEmpty)
+    }
+
+    private func repository(_ path: String) throws -> URL {
+        try git("init", "-b", "main", path, in: root)
+        return root.appending(path: path)
+    }
+
+    private func scanned(_ paths: [String], switchedOff: Set<String> = [], showsBranches: Bool = false) -> WatchedFolder {
+        WatchedFolder(url: root, repositories: .init(paths: paths, switchedOff: switchedOff, showsBranches: showsBranches))
+    }
+
+    private func scan(repositoryLimit: Int = 200, folderLimit: Int = 5000) throws -> [String] {
+        try GitCheckout.repositories(under: root, repositoryLimit: repositoryLimit, folderLimit: folderLimit)
+    }
+
+    @Test func aScanFindsRepositoriesButNotWhatIsInsideThem() throws {
+        for path in ["A", "A/nested", "group/B", "group/sub/C", "group/sub/deeper/D", ".hidden/E", "node_modules/F"] {
+            _ = try repository(path)
+        }
+        try commit(in: root.appending(path: "A"))
+        try git("worktree", "add", "-b", "fix", root.appending(path: "A-fix").path, in: root.appending(path: "A"))
+        try FileManager.default.createSymbolicLink(at: root.appending(path: "link"), withDestinationURL: root.appending(path: "group/B"))
+
+        #expect(try scan() == ["A", "group/B", "group/sub/C"])
+    }
+
+    @Test func aScanRefusesFoldersThatAreTooBroadOrTooLarge() throws {
+        _ = try repository("A")
+        _ = try repository("B")
+
+        #expect(throws: ScanError.tooBroad) { try GitCheckout.repositories(under: root, home: root.appending(path: "me")) }
+        #expect(throws: ScanError.tooBroad) { try GitCheckout.repositories(under: root, home: root) }
+        #expect(throws: ScanError.tooLarge) { try scan(repositoryLimit: 1) }
+        #expect(throws: ScanError.tooLarge) { try scan(folderLimit: 1) }
+    }
+
+    @Test func scannedRepositoriesAreNamedAndHideTheirBranches() async throws {
+        let a = try repository("A")
+        let hidden = ProjectWatcher(folders: [scanned(["A"])], showsCommits: true, showsBuilds: false, buildsFolder: builds)
+        try commit(in: a)
+        #expect(await hidden.check() == [.commit(folder: a, branch: nil)])
+
+        let shown = ProjectWatcher(folders: [scanned(["A"], showsBranches: true)], showsCommits: true, showsBuilds: false, buildsFolder: builds)
+        try commit(in: a)
+        #expect(await shown.check() == [.commit(folder: a, branch: "main")])
+    }
+
+    @Test func switchedOffRepositoriesPostNothing() async throws {
+        let a = try repository("A")
+        try commit(in: a)
+        let watcher = ProjectWatcher(folders: [scanned(["A"], switchedOff: ["A"])], showsCommits: true, showsBuilds: true, buildsFolder: builds)
+        let worktree = root.appending(path: "A-fix")
+        try git("worktree", "add", "-b", "fix", worktree.path, in: a)
+        try commit(in: a)
+        try commit(in: worktree)
+        try saveBuilds([("a", "Build App", "E", 1, Date.now.addingTimeInterval(1))], for: a)
+        try saveBuilds([("b", "Build App", "E", 1, Date.now.addingTimeInterval(1))], for: worktree, name: "App-2")
+
+        #expect(await watcher.check().isEmpty)
+    }
+
+    @Test func repositoriesCreatedAfterTheScanWaitForARefresh() async throws {
+        _ = try repository("A")
+        let watcher = ProjectWatcher(folders: [scanned(try scan())], showsCommits: true, showsBuilds: true, buildsFolder: builds)
+        let later = try repository("B")
+        try commit(in: later)
+        try saveBuilds([("a", "Build App", "E", 1, Date.now.addingTimeInterval(1))], for: later)
+
+        #expect(await watcher.check().isEmpty)
+    }
+
+    @Test func aRepositoryAddedOnItsOwnKeepsItsBranchNames() async throws {
+        let a = try repository("A")
+        let folders = [scanned(["A"], switchedOff: ["A"]), WatchedFolder(url: a)]
+        let watcher = ProjectWatcher(folders: folders, showsCommits: true, showsBuilds: false, buildsFolder: builds)
+        try commit(in: a)
+
+        #expect(await watcher.check() == [.commit(folder: a, branch: "main")])
     }
 }
 
