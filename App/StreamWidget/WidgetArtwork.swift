@@ -41,7 +41,10 @@ final class WidgetArtwork {
     func isPicked(_ layer: Layer) -> Bool { picked[layer] != nil }
 
     func choose(_ url: URL, for layer: Layer) throws {
-        let data = try Data(contentsOf: url)
+        try choose(Data(contentsOf: url), for: layer)
+    }
+
+    func choose(_ data: Data, for layer: Layer) throws {
         guard let image = NSImage(data: data), image.size.width > 0, image.size.height > 0 else { throw Problem.unreadable }
         let proportions = (image.size.width / image.size.height) / (WidgetLayout.canvas.width / WidgetLayout.canvas.height)
         guard layer == .backdrop || abs(proportions - 1) <= Self.tolerance else { throw Problem.wrongShape }

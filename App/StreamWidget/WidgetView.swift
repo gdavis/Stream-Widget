@@ -1,3 +1,5 @@
+import CoreTransferable
+import OSLog
 import StreamEvents
 import SwiftUI
 
@@ -25,9 +27,31 @@ struct WidgetView: View {
         .modifier(WidgetText())
         .frame(minWidth: WidgetLayout.canvas.width * Self.minimumScale, minHeight: WidgetLayout.canvas.height * Self.minimumScale)
         .clipped()
+        .dropDestination(for: DroppedImage.self) { images, _ in replaceBackdrop(with: images.first) }
         .environment(\.widgetFont, widget.font)
         .environment(\.widgetScale, widget.textScale)
         .environment(\.streamerName, widget.streamerName)
+    }
+
+    /// Failures only beep and get logged, since viewers would see anything shown here.
+    private func replaceBackdrop(with image: DroppedImage?) {
+        do {
+            guard let image else { throw WidgetArtwork.Problem.unreadable }
+            try artwork.choose(image.data, for: .backdrop)
+        } catch {
+            NSSound.beep()
+            Logger(subsystem: "local.streamwidget.StreamWidget", category: "Overlay")
+                .error("Couldn’t use the dropped image: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// An image file, or an image from another app, in its original format.
+private struct DroppedImage: Transferable {
+    let data: Data
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .image) { DroppedImage(data: $0) }
     }
 }
 
