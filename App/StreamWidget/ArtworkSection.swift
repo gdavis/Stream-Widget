@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 struct ArtworkSection: View {
     @Bindable var widget: WidgetController
     let artwork: WidgetArtwork
-    @State private var layer = WidgetArtwork.Layer.background
+    @State private var layer = WidgetArtwork.Layer.backdrop
     @State private var isChoosing = false
     @State private var errorMessage: String?
 

@@ -6,7 +6,7 @@ import Observation
 @Observable
 final class WidgetArtwork {
     enum Layer: String, CaseIterable {
-        case background, backdrop, foreground
+        case backdrop, foreground, background
     }
 
     enum Problem: LocalizedError {
