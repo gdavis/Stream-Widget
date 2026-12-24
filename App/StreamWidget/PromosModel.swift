@@ -28,7 +28,7 @@ final class PromosModel {
         }
     }
     /// The line to show in place of the top supporter.
-    private(set) var currentLine: String?
+    private(set) var currentLine: PromoLine?
     @ObservationIgnored private let events: EventManager
     @ObservationIgnored private var playing: PromoMessage?
     @ObservationIgnored private var lastPlayed: PromoMessage.ID?

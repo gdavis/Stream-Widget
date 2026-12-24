@@ -4,7 +4,7 @@ import SwiftUI
 /// What the middle of the widget's header can show.
 enum HeaderContent: Hashable {
     case supporter(TopSupporter)
-    case promo(String)
+    case promo(PromoLine)
 }
 
 /// Shows one thing at a time. To change it, the text fades out, the capsule resizes to fit what's next, and the new text fades in.
@@ -65,7 +65,7 @@ private struct HeaderCapsuleText: View {
         case .supporter(let supporter):
             Text("\(Text(supporter.title.label.uppercased() + ":").foregroundStyle(.white.opacity(0.6))) \(Text(supporter.name).bold().foregroundStyle(.mint))\(total(for: supporter))")
         case .promo(let line):
-            Text(line).bold()
+            line.label
         }
     }
 
