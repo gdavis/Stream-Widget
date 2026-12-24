@@ -93,6 +93,7 @@ private struct TaskStatusIcon: View {
             .widgetFont(size: 19, weight: .regular)
             .symbolRenderingMode(.palette)
             .foregroundStyle(status == .active ? color : .white, color)
+            .symbolEffect(.rotate, options: .repeat(.continuous).speed(0.5), isActive: status == .active)
             .opacity(status == nil ? 0 : 1)
             .accessibilityLabel(label)
             .accessibilityHidden(status == nil)
