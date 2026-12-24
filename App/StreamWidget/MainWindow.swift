@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppSection: CaseIterable, Identifiable {
-    case dashboard, widget, history, simulator, integrations, settings
+    case dashboard, widget, promos, history, simulator, integrations, settings
 
     var id: Self { self }
 
@@ -12,6 +12,7 @@ enum AppSection: CaseIterable, Identifiable {
         case .simulator: "Simulator"
         case .integrations: "Integrations"
         case .widget: "Widget"
+        case .promos: "Promos"
         case .settings: "Settings"
         }
     }
@@ -23,6 +24,7 @@ enum AppSection: CaseIterable, Identifiable {
         case .simulator: "testtube.2"
         case .integrations: "puzzlepiece.extension"
         case .widget: "macwindow"
+        case .promos: "megaphone"
         case .settings: "gearshape"
         }
     }
@@ -56,6 +58,7 @@ struct MainWindow: View {
                 case .simulator: SimulatorPage(runtime: runtime)
                 case .integrations: IntegrationsPage(twitch: runtime.twitch, approvals: runtime.server.approvals, projects: runtime.projects)
                 case .widget: WidgetPage(widget: runtime.widget)
+                case .promos: PromosPage(promos: runtime.promos, widget: runtime.widget)
                 case .settings: SettingsPage(notifier: runtime.notifier, history: runtime.history)
                 }
             }

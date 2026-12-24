@@ -85,11 +85,13 @@ final class WidgetController {
     @ObservationIgnored var headerBottom: CGFloat = 0
     @ObservationIgnored var showDashboard: () -> Void = {}
     @ObservationIgnored private let events: EventManager
+    @ObservationIgnored private let promos: PromosModel
     @ObservationIgnored private let images: ChatImages
     @ObservationIgnored private var window: WidgetWindow?
 
-    init(events: EventManager, images: ChatImages) {
+    init(events: EventManager, promos: PromosModel, images: ChatImages) {
         self.events = events
+        self.promos = promos
         self.images = images
     }
 
@@ -147,7 +149,7 @@ final class WidgetController {
         panel.canHide = false
         // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
         panel.collectionBehavior = .managed
-        let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(images))
+        let host = NSHostingView(rootView: WidgetView(widget: self, events: events, promos: promos).environment(images))
         host.sizingOptions = [.minSize]
         panel.contentView = host
         panel.clicked = { [weak self] in self?.click(at: $0, count: $1) }

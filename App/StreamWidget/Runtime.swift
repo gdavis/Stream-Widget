@@ -10,6 +10,7 @@ final class Runtime {
     let server: LocalServer
     let twitch: TwitchModel
     let projects: ProjectsModel
+    let promos: PromosModel
     let widget: WidgetController
     let simulator: Simulator
     let notifier = AgentNotifier(delivery: SystemNotifications())
@@ -25,9 +26,10 @@ final class Runtime {
             agents.end($0)
         }
         projects = ProjectsModel(events: events)
+        promos = PromosModel(events: events)
         let images = ChatImages()
         twitch = TwitchModel(events: events, images: images)
-        widget = WidgetController(events: events, images: images)
+        widget = WidgetController(events: events, promos: promos, images: images)
         simulator = Simulator(events: events, widget: widget, notifier: notifier)
         events.onAdd = { [widget] in widget.celebrate($0) }
     }
@@ -38,6 +40,7 @@ final class Runtime {
         events.startSession()
         reminder.write()
         projects.watch()
+        promos.restart()
         widget.show()
     }
 
@@ -46,6 +49,7 @@ final class Runtime {
         events.endSession()
         reminder.remove()
         projects.watch()
+        promos.restart()
         history.deleteExpiredSessions()
     }
 }

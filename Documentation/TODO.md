@@ -43,6 +43,8 @@ and they don't replace each other.
     sub is $6, and a charity donation is its amount.
   - Ranked from the session's visible events. Hiding an event takes it out.
   - Hidden when the widget is narrow.
+  - Promos from the Promos tab take its place on a timer, one line at a time.
+    The capsule resizes to fit each line, then the supporter returns.
 - **Project pane:** a pinned project highlight, such as the biggest task or
   the latest milestone.
 - **Community pane:** a pinned message highlight, such as a viewer's

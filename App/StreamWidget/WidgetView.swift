@@ -4,11 +4,12 @@ import SwiftUI
 struct WidgetView: View {
     let widget: WidgetController
     let events: EventManager
+    let promos: PromosModel
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: widget.radius, style: .circular)
         VStack(spacing: 14) {
-            WidgetHeader(events: events)
+            WidgetHeader(events: events, promos: promos)
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { widget.headerBottom = $0 }
             WidgetPanes(widget: widget, events: events)
@@ -51,13 +52,18 @@ extension Color {
 }
 
 private struct WidgetHeader: View {
-    /// The narrowest header that still has room for the supporter's name between the title and the status, at the usual text size.
+    /// The narrowest header that still has room for the capsule between the title and the status, at the usual text size.
     private static let minimumWidth: CGFloat = 480
-    /// The space the title and the status take up on each side of the supporter, at the usual text size.
+    /// The space the title and the status take up on each side of the capsule, at the usual text size.
     private static let sideWidth: CGFloat = 144
     let events: EventManager
+    let promos: PromosModel
     @Environment(\.widgetScale) private var scale
     @State private var hasRoom = false
+
+    private var content: HeaderContent? {
+        promos.currentLine.map(HeaderContent.promo) ?? events.topSupporter.map(HeaderContent.supporter)
+    }
 
     private var status: (title: String, color: Color) {
         if events.isLive { return ("LIVE", .mint) }
@@ -79,38 +85,12 @@ private struct WidgetHeader: View {
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .overlay {
-            if hasRoom, let supporter = events.topSupporter {
-                SupporterLabel(supporter: supporter)
-                    .id(supporter)
+            if hasRoom {
+                HeaderCapsule(content: content)
                     .padding(.horizontal, Self.sideWidth * scale)
-                    .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.4), value: events.topSupporter)
         .onGeometryChange(for: Bool.self) { $0.size.width >= minimumWidth } action: { hasRoom = $0 }
-    }
-}
-
-private struct SupporterLabel: View {
-    let supporter: TopSupporter
-
-    private var total: Text {
-        if let count = supporter.giftCount {
-            return Text(" \(count)x").foregroundStyle(.yellow)
-        }
-        if let cents = supporter.donatedCents {
-            return Text(" \((Decimal(cents) / 100).formatted(.currency(code: "USD")))").foregroundStyle(.yellow)
-        }
-        return Text("")
-    }
-
-    var body: some View {
-        Text("\(Text(supporter.title.label.uppercased() + ":").foregroundStyle(.white.opacity(0.6))) \(Text(supporter.name).bold().foregroundStyle(.mint))\(total)")
-            .tracking(1.2)
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .background(.mint.opacity(0.15), in: .capsule)
     }
 }
 
