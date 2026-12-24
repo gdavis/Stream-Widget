@@ -2,20 +2,17 @@ import StreamEvents
 import SwiftUI
 
 struct ChatRow: View {
-    private static let highlight = Color(red: 0.57, green: 0.27, blue: 1)
-    private static let colors: [Color] = [.pink, .orange, .yellow, .green, .mint, .cyan, .blue, .purple]
+    private static let emoteHeight: CGFloat = 25
+    private static let badgeHeight: CGFloat = 20
+    /// The most points the smaller version of an emote can fill before it looks blurry.
+    private static let sharpEmoteHeight: CGFloat = 28
     let entry: StreamEvent
     @Environment(ChatImages.self) private var images
     @Environment(\.widgetScale) private var scale
 
-    /// Whether the smaller version of an emote would look blurry.
-    private var needsLargeEmotes: Bool { scale > 1.4 }
-
-    private var color: Color {
-        if let chosen = entry.chat?.color.flatMap(Color.init(chatColor:)) { return chosen }
-        let total = entry.sender.unicodeScalars.reduce(UInt32(0)) { $0 &+ $1.value }
-        return Self.colors[Int(total) % Self.colors.count]
-    }
+    private var needsLargeEmotes: Bool { Self.emoteHeight * scale > Self.sharpEmoteHeight }
+    private var isHighlighted: Bool { entry.chat?.isHighlighted == true }
+    private var color: Color { entry.chat?.color.flatMap(Color.init(chatColor:)) ?? .widgetLavender }
 
     private var badges: [URL] { entry.chat?.badges?.compactMap { images.badges[$0] } ?? [] }
     private var emotes: [String] { entry.chat?.emotes.map(\.id) ?? [] }
@@ -34,7 +31,7 @@ struct ChatRow: View {
         let name = Text(entry.sender).bold().foregroundStyle(color)
         let pictures = badges.compactMap { images.image($0, scale: scale) }
         if !pictures.isEmpty {
-            return pictures.reversed().reduce(name) { Text("\(Text(Image(nsImage: $1)).baselineOffset(-3 * scale)) \($0)") }
+            return pictures.reversed().reduce(name) { Text("\(Text(Image(nsImage: $1)).baselineOffset(-4 * scale)) \($0)") }
         }
         guard let role = entry.chat?.role else { return name }
         return Text("\(Text(Image(systemName: role.icon)).foregroundStyle(role.color)) \(name)")
@@ -49,18 +46,22 @@ struct ChatRow: View {
             case .emote(let id, let name):
                 let url = address(of: id)
                 guard let image = images.image(url, scale: scale) else { return Text("\(text)\(name)") }
-                let emote = Text(Image(nsImage: image)).baselineOffset(-5 * scale).accessibilityLabel(name)
+                let emote = Text(Image(nsImage: image)).baselineOffset(-6 * scale).accessibilityLabel(name)
                 return Text("\(text)\(emote.customAttribute(EmoteAttribute(url: url)))")
             }
         }
     }
 
     var body: some View {
-        content
-            .fixedSize(horizontal: false, vertical: true)
-            .modifier(Highlight(color: entry.chat?.isHighlighted == true ? Self.highlight : nil))
-            .task(id: needsLargeEmotes) { await images.load(emotes.map { ChatImages.emote($0, isLarge: needsLargeEmotes) }, height: 20) }
-            .task(id: badges) { await images.load(badges, height: 16) }
+        Group {
+            if isHighlighted {
+                content.bold().modifier(BorderedRow(edge: Color(hex: 0xA562FF), fill: Color(hex: 0x623A98)))
+            } else {
+                content.modifier(PlainRow())
+            }
+        }
+            .task(id: needsLargeEmotes) { await images.load(emotes.map { ChatImages.emote($0, isLarge: needsLargeEmotes) }, height: Self.emoteHeight) }
+            .task(id: badges) { await images.load(badges, height: Self.badgeHeight) }
     }
 
     @ViewBuilder

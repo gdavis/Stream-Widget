@@ -2,144 +2,138 @@ import StreamEvents
 import SwiftUI
 
 struct WidgetView: View {
+    private static let minimumScale: CGFloat = 0.4
     let widget: WidgetController
     let events: EventManager
     let promos: PromosModel
+    let artwork: WidgetArtwork
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: widget.radius, style: .circular)
-        VStack(spacing: 14) {
-            WidgetHeader(events: events, promos: promos)
-            Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { widget.headerBottom = $0 }
-            WidgetPanes(widget: widget, events: events)
-        }
-        .modifier(WidgetText())
-        .padding(.horizontal, 24)
-        .padding(.vertical, 20)
-        .frame(minWidth: 350, minHeight: 180 * max(1, widget.textScale))
-        .background(Color.widget.opacity(widget.opacity), in: shape)
-        .overlay {
-            if let entry = widget.spotlight.entry {
-                let current = events.events.last { $0.id == entry.id && !$0.isHidden }
-                SpotlightView(
-                    spotlight: widget.spotlight,
-                    entry: current ?? entry,
-                    isVisible: current != nil
-                )
+        GeometryReader { geometry in
+            let scale = geometry.size.width / WidgetLayout.canvas.width
+            ZStack(alignment: .topLeading) {
+                ArtworkLayers(artwork: artwork, backdropRadius: widget.backdropRadius, scale: scale)
+                ForEach(StreamEvent.Category.allCases, id: \.self) { category in
+                    WidgetColumn(widget: widget, category: category, entries: events.feed.filter { $0.category == category })
+                        .placed(in: WidgetLayout.column(for: category), scale: scale)
+                }
+                WidgetSpotlight(spotlight: widget.spotlight, events: events, scale: scale)
+                WidgetCapsule(events: events, promos: promos, scale: scale)
+                ConfettiOverlay(widget: widget)
             }
         }
-        .overlay { ConfettiOverlay(widget: widget) }
-        .clipShape(shape)
+        .modifier(WidgetText())
+        .frame(minWidth: WidgetLayout.canvas.width * Self.minimumScale, minHeight: WidgetLayout.canvas.height * Self.minimumScale)
+        .clipped()
         .environment(\.widgetFont, widget.font)
         .environment(\.widgetScale, widget.textScale)
+        .environment(\.streamerName, widget.streamerName)
     }
 }
 
 /// The widget's standard text style.
 struct WidgetText: ViewModifier {
-    static let size: CGFloat = 14
+    static let size: CGFloat = 18
 
     func body(content: Content) -> some View {
         content
-            .widgetFont(size: Self.size, weight: .medium)
+            .widgetFont(size: Self.size, weight: .regular)
             .foregroundStyle(.white)
     }
 }
 
-extension Color {
-    static let widget = Color(red: 0.045, green: 0.066, blue: 0.105)
+extension EnvironmentValues {
+    /// The name shown on the streamer's own messages.
+    @Entry var streamerName = ""
 }
 
-private struct WidgetHeader: View {
-    /// The narrowest header that still has room for the capsule between the title and the status, at the usual text size.
-    private static let minimumWidth: CGFloat = 480
-    /// The space the title and the status take up on each side of the capsule, at the usual text size.
-    private static let sideWidth: CGFloat = 144
-    let events: EventManager
-    let promos: PromosModel
-    @Environment(\.widgetScale) private var scale
-    @State private var hasRoom = false
-
-    private var content: HeaderContent? {
-        promos.currentLine.map(HeaderContent.promo) ?? events.topSupporter.map(HeaderContent.supporter)
-    }
-
-    private var status: (title: String, color: Color) {
-        if events.isLive { return ("LIVE", .mint) }
-        return events.isTesting ? ("TEST", .yellow) : ("OFFLINE", .orange)
-    }
+private struct ArtworkLayers: View {
+    let artwork: WidgetArtwork
+    let backdropRadius: CGFloat
+    let scale: CGFloat
 
     var body: some View {
-        let minimumWidth = Self.minimumWidth * scale
-        HStack(spacing: 9 * scale) {
-            Image(systemName: "chevron.right.2").foregroundStyle(.mint)
-            Text("SESSION LOG").tracking(1.5).bold()
-            Spacer()
-            Circle()
-                .fill(status.color)
-                .frame(width: 7 * scale, height: 7 * scale)
-            Text(status.title)
-                .widgetFont(size: 11, weight: .semibold)
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.5)
-        .overlay {
-            if hasRoom {
-                HeaderCapsule(content: content)
-                    .padding(.horizontal, Self.sideWidth * scale)
+        ZStack(alignment: .topLeading) {
+            layer(.background)
+            if let backdrop = artwork.image(for: .backdrop) {
+                Image(nsImage: backdrop)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+                    .placed(in: WidgetLayout.backdrop, scale: scale, alignment: .center)
+                    .clipShape(BackdropShape(radius: backdropRadius, scale: scale))
             }
+            layer(.foreground)
         }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= minimumWidth } action: { hasRoom = $0 }
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder
+    private func layer(_ layer: WidgetArtwork.Layer) -> some View {
+        if let image = artwork.image(for: layer) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .placed(in: CGRect(origin: .zero, size: WidgetLayout.canvas), scale: scale)
+        }
     }
 }
 
-private struct WidgetPanes: View {
-    /// The narrowest widget that shows its panes side by side, at the usual text size.
-    private static let minimumWidth: CGFloat = 480
-    let widget: WidgetController
-    let events: EventManager
-    @Environment(\.widgetScale) private var scale
-    @State private var isWide = true
+/// The backdrop's area on the artwork, rounded where it meets the widget's corner.
+private struct BackdropShape: Shape {
+    let radius: CGFloat
+    let scale: CGFloat
 
-    var body: some View {
-        let minimumWidth = Self.minimumWidth * scale
-        let layout = isWide ? AnyLayout(HStackLayout(spacing: 18)) : AnyLayout(VStackLayout(spacing: 14))
-        layout {
-            ForEach(widget.categories, id: \.self) { category in
-                if category != widget.categories.first {
-                    Rectangle()
-                        .fill(.white.opacity(0.2))
-                        .frame(width: isWide ? 1 : nil, height: isWide ? nil : 1)
-                }
-                WidgetPane(widget: widget, category: category, entries: events.feed.filter { $0.category == category })
-            }
-        }
-        .onGeometryChange(for: Bool.self) { $0.size.width >= minimumWidth } action: { isWide = $0 }
+    func path(in rect: CGRect) -> Path {
+        let area = WidgetLayout.backdrop.applying(CGAffineTransform(scaleX: scale, y: scale))
+        return UnevenRoundedRectangle(topLeadingRadius: radius * scale, style: .circular).path(in: area)
     }
 }
 
-private struct WidgetPane: View {
+private struct WidgetColumn: View {
     let widget: WidgetController
     let category: StreamEvent.Category
     let entries: [StreamEvent]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if widget.categories.count > 1 {
-                Text(category.title)
-                    .textCase(.uppercase)
-                    .widgetFont(size: 11, weight: .semibold)
-                    .tracking(1.2)
-                    .foregroundStyle(.white.opacity(0.6))
-            }
-            if entries.isEmpty {
-                Text(category == .project ? "Waiting for milestones…" : "Waiting for chat…")
-                    .foregroundStyle(.white.opacity(0.6))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            } else {
-                WidgetFeed(widget: widget, category: category, entries: entries)
-            }
+        if entries.isEmpty {
+            Text(category == .project ? "Waiting for milestones…" : "Waiting for chat…")
+                .foregroundStyle(.widgetSecondary)
+                .padding(.horizontal, 8)
+        } else {
+            WidgetFeed(widget: widget, category: category, entries: entries)
         }
+    }
+}
+
+private struct WidgetSpotlight: View {
+    let spotlight: Spotlight
+    let events: EventManager
+    let scale: CGFloat
+
+    var body: some View {
+        if let entry = spotlight.entry {
+            let current = events.events.last { $0.id == entry.id && !$0.isHidden }
+            let radius = WidgetLayout.panelRadius * scale
+            SpotlightView(spotlight: spotlight, entry: current ?? entry, isVisible: current != nil)
+                .clipShape(.rect(topLeadingRadius: radius, topTrailingRadius: radius, style: .circular))
+                .placed(in: WidgetLayout.panel, scale: scale)
+        }
+    }
+}
+
+private struct WidgetCapsule: View {
+    let events: EventManager
+    let promos: PromosModel
+    let scale: CGFloat
+
+    private var content: HeaderContent? {
+        promos.currentLine.map(HeaderContent.promo) ?? events.topSupporter.map(HeaderContent.supporter)
+    }
+
+    var body: some View {
+        HeaderCapsule(content: content)
+            .frame(maxWidth: WidgetLayout.capsuleMaxWidth * scale)
+            .position(x: WidgetLayout.capsuleCenter.x * scale, y: WidgetLayout.capsuleCenter.y * scale)
     }
 }

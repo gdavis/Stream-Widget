@@ -64,10 +64,16 @@ extension TwitchEvent.Post {
             return
         }
 
-        guard let kind = tags["msg-id"].flatMap(StreamEvent.Kind.init(notice:)), let summary = tags["system-msg"] else { return nil }
+        guard let kind = tags["msg-id"].flatMap(StreamEvent.Kind.init(notice:)), let summary = Self.raid(tags) ?? tags["system-msg"] else { return nil }
         self.kind = kind
         self.message = Self.joined(summary, text)
         if kind == .giftedSubscription { giftBatch = tags["msg-param-community-gift-id"] }
+    }
+
+    /// Twitch's own wording for a raid doesn't start with who raided.
+    private static func raid(_ tags: [String: String]) -> String? {
+        guard tags["msg-id"] == "raid", let raider = tags["msg-param-displayName"], let viewers = tags["msg-param-viewerCount"] else { return nil }
+        return "\(raider) has raided with \(viewers) \(viewers == "1" ? "viewer" : "viewers")!"
     }
 
     /// Messages sent with `/me` arrive wrapped in a marker.

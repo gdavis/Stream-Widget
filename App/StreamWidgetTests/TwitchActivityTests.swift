@@ -12,7 +12,7 @@ struct TwitchNoticeTests {
     }
 
     @Test(arguments: [
-        (TwitchTopic.follow, #""followed_at":"2026-01-01T00:00:00.17106713Z""#, StreamEvent.Kind.follow, "Ronni followed"),
+        (TwitchTopic.follow, #""followed_at":"2026-01-01T00:00:00.17106713Z""#, StreamEvent.Kind.follow, "Ronni is now following!"),
         (.reward, #""id":"1","user_input":"secret text","status":"unfulfilled","reward":{"id":"r","title":"Pick a song","cost":100,"prompt":""}"#, .reward, "Ronni redeemed Pick a song"),
         (.automaticReward, #""id":"1","reward":{"type":"single_message_bypass_sub_mode","channel_points":100,"emote":null},"message":{"text":"hi","fragments":[]}"#, .reward, "Ronni sent a message in sub-only mode"),
         (.bits, #""bits":50,"type":"power_up","power_up":{"type":"celebration","emote":null,"message_effect_id":null},"custom_power_up":null"#, .powerUp, "Ronni used On-Screen Celebration for 50 bits"),
@@ -32,7 +32,7 @@ struct TwitchNoticeTests {
     }
 
     @Test(arguments: [
-        (TwitchTopic.hypeTrainStart, #""id":"1","level":1,"total":100"#, "A hype train started!"),
+        (TwitchTopic.hypeTrainStart, #""id":"1","level":1,"total":100"#, "A hype train has started!"),
         (.hypeTrainEnd, #""id":"1","level":3,"total":900"#, "The hype train reached level 3!"),
         (.goal, #""id":"1","type":"follow","description":"","is_achieved":true,"current_amount":100,"target_amount":100"#, "Goal reached: 100 followers"),
         (.goal, #""id":"1","type":"subscription","description":"New mic","is_achieved":true,"current_amount":9,"target_amount":5"#, "Goal reached: New mic (5 subs)"),
@@ -69,7 +69,7 @@ struct FollowTests {
 
     private func follow(_ names: String..., with publisher: TwitchPublisher) {
         for name in names {
-            publisher.handle(.posted(.init(id: "follow-\(name)", userID: name, author: name, kind: .follow, message: "\(name) followed")))
+            publisher.handle(.posted(.init(id: "follow-\(name)", userID: name, author: name, kind: .follow, message: "\(name) is now following!")))
         }
     }
 
@@ -79,18 +79,18 @@ struct FollowTests {
         let publisher = TwitchPublisher(events: events)
         events.startSession()
         follow("a", with: publisher)
-        #expect(shown == ["a followed"])
+        #expect(shown == ["a is now following!"])
         follow("b", with: publisher)
-        #expect(shown == ["a and 1 other followed"])
+        #expect(shown == ["a and 1 other are now following!"])
         follow("c", "a", "b", with: publisher)
-        #expect(shown == ["a and 2 others followed"])
+        #expect(shown == ["a and 2 others are now following!"])
     }
 
     @Test func laterFollowsGetTheirOwnEntry() {
         let publisher = TwitchPublisher(events: events, followWindow: 0)
         events.startSession()
         follow("a", "b", "a", with: publisher)
-        #expect(shown == ["a followed", "b followed"])
+        #expect(shown == ["a is now following!", "b is now following!"])
     }
 
     @Test func aRemovedEntryIsNotJoined() {
@@ -99,6 +99,6 @@ struct FollowTests {
         follow("a", with: publisher)
         publisher.handle(.removed(.user("a")))
         follow("b", with: publisher)
-        #expect(shown == ["b followed"])
+        #expect(shown == ["b is now following!"])
     }
 }

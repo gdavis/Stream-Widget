@@ -32,17 +32,28 @@ Approach:
   Integrations section, a Dashboard status row, Simulator samples and tests.
 - Test on an unlisted stream.
 
+## Dynamic backdrop
+
+The widget shows one still image behind the streamer, picked in Settings.
+Make it change during a stream.
+
+- **Image library:** keep several backdrops and switch between them.
+- **Promos:** show a promo on the backdrop for a short time, then bring the
+  image back.
+- **Twitch redeems:** viewers spend channel points to change the backdrop.
+  These show in the project pane, not the community pane, to say why the
+  backdrop changed and who did it.
+
 ## Pinned highlights
 
 Highlights that celebrate the session's best moments. Each place has its own,
 and they don't replace each other.
 
-- **Header, top supporter:** a centered label that thanks the session's top
+- **Capsule, top supporter:** a label at the top of the message panel that thanks the session's top
   gifter or donator, or the latest sub when there are neither.
   - Each event is worth money so they can be compared: a bit is one cent, a
     sub is $6, and a charity donation is its amount.
   - Ranked from the session's visible events. Hiding an event takes it out.
-  - Hidden when the widget is narrow.
   - Promos from the Promos tab take its place on a timer, one line at a time.
     The capsule resizes to fit each line, then the supporter returns.
 - **Project pane:** a pinned project highlight, such as the biggest task or

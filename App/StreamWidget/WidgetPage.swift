@@ -3,26 +3,16 @@ import SwiftUI
 /// How the widget looks and behaves on stream.
 struct WidgetPage: View {
     @Bindable var widget: WidgetController
+    let artwork: WidgetArtwork
 
     var body: some View {
         Form {
             Section("Window") {
                 Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
-                LabeledContent("Background opacity") {
-                    Slider(value: $widget.opacity, in: 0...1).accessibilityLabel("Background opacity")
-                    Text(widget.opacity, format: .percent.precision(.fractionLength(0)))
-                        .monospacedDigit()
-                        .frame(width: 44, alignment: .trailing)
-                }
-                LabeledContent("Corner radius") {
-                    Slider(value: $widget.radius, in: 0...40).accessibilityLabel("Corner radius")
-                    Text("\(Int(widget.radius)) pt")
-                        .monospacedDigit()
-                        .frame(width: 44, alignment: .trailing)
-                }
             }
+            ArtworkSection(widget: widget, artwork: artwork)
             Section("Messages") {
-                Toggle("Show the community pane", isOn: $widget.showsCommunity)
+                TextField("Your name", text: $widget.streamerName, prompt: Text("Shown on your own messages"))
                 Picker("Line limit for community messages", selection: $widget.communityLineLimit) {
                     Text("None").tag(Int?.none)
                     Divider()
@@ -37,15 +27,26 @@ struct WidgetPage: View {
                     Divider()
                     ForEach(WidgetFont.installed, id: \.self) { Text($0.title).tag($0) }
                 }
-                LabeledContent("Font size") {
-                    Slider(value: $widget.fontSize, in: 10...24, step: 1).accessibilityLabel("Font size")
-                    Text("\(Int(widget.fontSize)) pt")
-                        .monospacedDigit()
-                        .frame(width: 44, alignment: .trailing)
-                }
+                PointSlider(title: "Font size", value: $widget.fontSize, range: 10...24)
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// A slider for a size in whole points, with its value beside it.
+struct PointSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+
+    var body: some View {
+        LabeledContent(title) {
+            Slider(value: $value, in: range, step: 1).accessibilityLabel(title)
+            Text("\(Int(value)) pt")
+                .monospacedDigit()
+                .frame(width: 44, alignment: .trailing)
+        }
     }
 }
 

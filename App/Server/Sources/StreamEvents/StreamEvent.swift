@@ -87,3 +87,22 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         self.isHidden = isHidden
     }
 }
+
+extension StreamEvent {
+    /// The kinds that can end with what the viewer wrote, in curly quotes.
+    private static let kindsWithNotes: Set<Kind> = [.subscription, .giftedSubscription, .cheer]
+
+    /// Where the viewer's note starts. Twitch's own wording before it never has curly quotes.
+    private var noteStart: String.Index? {
+        guard Self.kindsWithNotes.contains(kind), message.hasSuffix("”") else { return nil }
+        return message.range(of: " “")?.lowerBound
+    }
+
+    /// The message without the viewer's note.
+    public var headline: String { noteStart.map { String(message[..<$0]) } ?? message }
+
+    /// What the viewer wrote with a sub or a cheer, in its quotes.
+    public var note: String? { noteStart.map { String(message[$0...].dropFirst()) } }
+
+    public var isPrimeSubscription: Bool { kind == .subscription && headline.contains("with Prime") }
+}

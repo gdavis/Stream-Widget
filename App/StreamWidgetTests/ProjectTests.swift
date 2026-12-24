@@ -217,7 +217,7 @@ struct ProjectPublisherTests {
         events.startSession()
         let publisher = publisher()
         for branch in ["main", "main", "fix", "main", nil] { publisher.handle(.commit(folder: folder, branch: branch)) }
-        #expect(messages == ["3 commits to main", "Committed to fix", "Committed"])
+        #expect(messages == ["3 commits to main", "1 commit to fix", "1 commit"])
         #expect(events.feed.allSatisfy { $0.source == .git && $0.category == .project && $0.project == "Project" })
     }
 
@@ -226,13 +226,13 @@ struct ProjectPublisherTests {
         let late = publisher(window: 0)
         late.handle(.commit(folder: folder, branch: "main"))
         late.handle(.commit(folder: folder, branch: "main"))
-        #expect(messages == ["Committed to main", "Committed to main"])
+        #expect(messages == ["1 commit to main", "1 commit to main"])
 
         let publisher = publisher()
         publisher.handle(.commit(folder: folder, branch: "main"))
         events.clearFeed()
         publisher.handle(.commit(folder: folder, branch: "main"))
-        #expect(messages == ["Committed to main"])
+        #expect(messages == ["1 commit to main"])
     }
 
     @Test func onlyFailuresAndTheirFixesAreShown() {
@@ -244,11 +244,11 @@ struct ProjectPublisherTests {
         finish(.failed(errors: 4))
         finish(.succeeded, scheme: "Other")
         finish(.failed(errors: 1))
-        #expect(messages == ["App build failed with 1 error"])
+        #expect(messages == ["Build failed with 1 error"])
         finish(.succeeded)
         finish(.succeeded)
         finish(.failed(errors: 0))
-        #expect(messages == ["App build failed with 1 error", "App build fixed", "App build failed"])
+        #expect(messages == ["Build failed with 1 error", "Build fixed", "Build failed"])
         #expect(events.feed.allSatisfy { $0.project == "Project" })
     }
 

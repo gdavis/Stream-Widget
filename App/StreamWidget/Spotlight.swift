@@ -1,7 +1,7 @@
 import StreamEvents
 import SwiftUI
 
-/// The message the streamer picked out, which fills the widget until it's closed.
+/// The message the streamer picked out, which fills the message panel until it's closed.
 @MainActor
 @Observable
 final class Spotlight {
@@ -55,22 +55,26 @@ final class Spotlight {
 }
 
 struct SpotlightView: View {
-    private static let margin: CGFloat = 24
-    private static let scales: [CGFloat] = Array(stride(from: 4.5, through: 0.5, by: -0.1))
+    private static let color = Color(hex: 0x1B1937)
+    /// Leaves room at the top for the capsule.
+    private static let margin: CGFloat = 32
+    private static let scales: [CGFloat] = Array(stride(from: 3.5, through: 0.4, by: -0.1))
     let spotlight: Spotlight
     let entry: StreamEvent
     /// Whether the message is still allowed on stream.
     let isVisible: Bool
+    @Environment(\.streamerName) private var streamerName
     @State private var fit: Fit?
 
     var body: some View {
         GeometryReader { geometry in
             let area = CGRect(origin: .zero, size: geometry.size).insetBy(dx: Self.margin, dy: Self.margin)
+            let panel = geometry.frame(in: .global).origin
             ZStack(alignment: .topLeading) {
-                Color.widget.opacity(spotlight.isOpen ? 0.92 : 0)
+                Self.color.opacity(spotlight.isOpen ? 0.96 : 0)
                 ruler(for: area.size)
                 if let fit {
-                    GrowingMessage(spotlight: spotlight, entry: entry, area: area, fit: fit)
+                    GrowingMessage(entry: entry, row: spotlight.row?.offsetBy(dx: -panel.x, dy: -panel.y), area: area, fit: fit, spotlight: spotlight)
                 }
             }
         }
@@ -95,16 +99,15 @@ struct SpotlightView: View {
         .hidden()
     }
 
-    /// The sizes to try, largest first, leaving out those too large for the longest word or a task's details.
+    /// The sizes to try, largest first, leaving out those too large for the longest word beside everything that shares its line.
     private func scales(for width: CGFloat) -> [CGFloat] {
-        let words = "\(entry.sender) \(entry.message)".split(whereSeparator: \.isWhitespace)
+        let words = "\(entry.category == .project ? "" : entry.sender) \(entry.message)".split(whereSeparator: \.isWhitespace)
         // links and other very long words can wrap
         let longestWord = CGFloat(min(words.map(\.count).max() ?? 0, 20))
-        // the project and a task's time and status share one line with its sender, in smaller text
-        let project = entry.project.map { min($0.count, 20) + 1 } ?? 0
-        let details = entry.status == nil && entry.project == nil ? 0 : CGFloat(min(entry.sender.count, 20) + project + 23) * 0.8
-        // icons take about four letters
-        let largest = width / ((max(longestWord, details) + 4) * WidgetText.size * 0.62)
+        // in letters, a project row's name, icons and time take up space beside the message, and other rows only have an icon
+        let name = max(entry.project?.count ?? 0, streamerName.count, entry.sender.count)
+        let others: CGFloat = entry.category == .project ? CGFloat(min(name, 20)) + 16 : 6
+        let largest = width / ((longestWord + others) * WidgetText.size * 0.62)
         return Self.scales.filter { $0 <= max(largest, Self.scales.last ?? 0) }
     }
 }
@@ -117,15 +120,17 @@ private struct Fit: Equatable {
 
 /// A message laid out at its final size, which grows from its row by scaling so its lines never wrap again.
 private struct GrowingMessage: View {
-    let spotlight: Spotlight
     let entry: StreamEvent
+    /// Where the message's row is in the panel, or nothing when it's out of view.
+    let row: CGRect?
     let area: CGRect
     let fit: Fit
+    let spotlight: Spotlight
     @Environment(\.widgetScale) private var rowScale
 
     var body: some View {
         let end = CGPoint(x: area.minX, y: area.midY - fit.height / 2)
-        let row = spotlight.isOpen ? nil : spotlight.row
+        let row = spotlight.isOpen ? nil : row
         let origin = row?.origin ?? end
         WidgetRow(entry: entry)
             .modifier(WidgetText())

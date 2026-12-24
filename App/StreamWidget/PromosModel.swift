@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import StreamEvents
 
-/// Takes turns showing the streamer's promos in the widget's header while a session is live.
+/// Takes turns showing the streamer's promos at the top of the widget while a session is live.
 @MainActor
 @Observable
 final class PromosModel {

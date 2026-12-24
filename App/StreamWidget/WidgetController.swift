@@ -24,22 +24,15 @@ enum FadeDelay: Int, CaseIterable {
 final class WidgetController {
     static let title = "Overlay"
     private static let alwaysOnTopKey = "WidgetAlwaysOnTop"
-    private static let opacityKey = "WidgetOpacity"
-    private static let radiusKey = "WidgetCornerRadius"
     private static let fontKey = "WidgetFont"
     private static let fontSizeKey = "WidgetFontSize"
-    private static let showsCommunityKey = "WidgetShowsCommunity"
+    private static let backdropRadiusKey = "WidgetBackdropRadius"
+    private static let streamerNameKey = "WidgetStreamerName"
     private static let communityLineLimitKey = "WidgetCommunityLineLimit"
     private static let showsConfettiKey = "WidgetShowsConfetti"
     private static let projectFadeDelayKey = "WidgetProjectFadeDelay"
     private static let communityFadeDelayKey = "WidgetCommunityFadeDelay"
-    var opacity = UserDefaults.standard.object(forKey: opacityKey) as? Double ?? 0.88 {
-        didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) }
-    }
-    var radius = UserDefaults.standard.object(forKey: radiusKey) as? Double ?? 24 {
-        didSet { UserDefaults.standard.set(radius, forKey: Self.radiusKey) }
-    }
-    var font = UserDefaults.standard.string(forKey: fontKey).flatMap({ WidgetFont(identifier: $0) }) ?? .monospaced {
+    var font = UserDefaults.standard.string(forKey: fontKey).flatMap({ WidgetFont(identifier: $0) }) ?? .sourceSans {
         didSet { UserDefaults.standard.set(font.identifier, forKey: Self.fontKey) }
     }
     /// The size of a row's main text, in points. Everything else in the widget is sized to match.
@@ -53,8 +46,13 @@ final class WidgetController {
             window?.level = level
         }
     }
-    var showsCommunity = UserDefaults.standard.object(forKey: showsCommunityKey) as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showsCommunity, forKey: Self.showsCommunityKey) }
+    /// How round the backdrop's top left corner is, in points at the artwork's full size.
+    var backdropRadius = UserDefaults.standard.object(forKey: backdropRadiusKey) as? Double ?? WidgetLayout.backdropRadius {
+        didSet { UserDefaults.standard.set(backdropRadius, forKey: Self.backdropRadiusKey) }
+    }
+    /// The name shown on the streamer's own messages.
+    var streamerName = UserDefaults.standard.string(forKey: streamerNameKey) ?? String(NSFullUserName().prefix { $0 != " " }) {
+        didSet { UserDefaults.standard.set(streamerName, forKey: Self.streamerNameKey) }
     }
     /// How many lines a community message can take, or nothing to show all of it.
     var communityLineLimit = UserDefaults.standard.object(forKey: communityLineLimitKey) as? Int {
@@ -73,26 +71,24 @@ final class WidgetController {
     private(set) var confettiBurst = 0
     /// How many bursts the latest celebration has.
     private(set) var confettiBursts = 1
-    /// The panes to show, in order.
-    var categories: [StreamEvent.Category] { showsCommunity ? [.project, .community] : [.project] }
     private(set) var visible = false
     let spotlight = Spotlight()
     /// The clickable areas inside the widget, in top-left window coordinates. Dragging starts anywhere else.
     @ObservationIgnored var buttonFrames: [StreamEvent.Category: CGRect] = [:] {
         didSet { window?.buttonFrames = Array(buttonFrames.values) }
     }
-    /// Where the header ends, in points from the top of the window.
-    @ObservationIgnored var headerBottom: CGFloat = 0
     @ObservationIgnored var showDashboard: () -> Void = {}
     @ObservationIgnored private let events: EventManager
     @ObservationIgnored private let promos: PromosModel
     @ObservationIgnored private let images: ChatImages
+    @ObservationIgnored private let artwork: WidgetArtwork
     @ObservationIgnored private var window: WidgetWindow?
 
-    init(events: EventManager, promos: PromosModel, images: ChatImages) {
+    init(events: EventManager, promos: PromosModel, images: ChatImages, artwork: WidgetArtwork) {
         self.events = events
         self.promos = promos
         self.images = images
+        self.artwork = artwork
     }
 
     func lineLimit(for category: StreamEvent.Category) -> Int? {
@@ -133,8 +129,11 @@ final class WidgetController {
     private var level: NSWindow.Level { isAlwaysOnTop ? .floating : .normal }
 
     private func makeWindow() -> WidgetWindow {
+        let screen = NSScreen.main?.visibleFrame
+        let canvas = WidgetLayout.canvas
+        let width = min(canvas.width, (screen?.width ?? canvas.width) * 0.9)
         let panel = WidgetWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 760, height: 360),
+            contentRect: NSRect(x: 0, y: 0, width: width, height: width * canvas.height / canvas.width),
             styleMask: [.borderless, .resizable],
             backing: .buffered,
             defer: false
@@ -149,14 +148,15 @@ final class WidgetController {
         panel.canHide = false
         // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
         panel.collectionBehavior = .managed
-        let host = NSHostingView(rootView: WidgetView(widget: self, events: events, promos: promos).environment(images))
+        let host = NSHostingView(rootView: WidgetView(widget: self, events: events, promos: promos, artwork: artwork).environment(images))
         host.sizingOptions = [.minSize]
         panel.contentView = host
         panel.clicked = { [weak self] in self?.click(at: $0, count: $1) }
-        if let screen = NSScreen.main?.visibleFrame {
-            panel.setFrameTopLeftPoint(.init(x: screen.maxX - 808, y: screen.midY + 180))
+        panel.contentAspectRatio = canvas
+        if let screen {
+            panel.setFrameOrigin(.init(x: screen.midX - width / 2, y: screen.minY))
         }
-        panel.setFrameAutosaveName("SessionLog")
+        panel.setFrameAutosaveName("StreamWidget")
         return panel
     }
 
@@ -168,13 +168,9 @@ final class WidgetController {
     private func click(at point: NSPoint, count: Int) {
         guard spotlight.entry == nil else { return spotlight.close() }
         guard let window else { return }
-        if window.frame.height - point.y < headerBottom {
-            if count == 2 { showDashboard() }
-            return
-        }
         let view = window.contentView?.superview?.hitTest(point)
         let list = sequence(first: view, next: { $0?.superview }).lazy.compactMap { $0 as? FeedCollectionView }.first
-        list?.click(at: point)
+        if let list { list.click(at: point) } else if count == 2 { showDashboard() }
     }
 }
 

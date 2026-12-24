@@ -3,7 +3,7 @@ import SwiftUI
 
 /// How an event looks in the widget and the app, from its source or the type of Twitch activity.
 enum EventStyle: Hashable {
-    case me, claude, codex, agent(String?), build, git, chat, twitch(StreamEvent.Kind)
+    case me, claude, codex, agent(String?), build, git, chat, primeSubscription, twitch(StreamEvent.Kind)
 
     var name: String {
         switch self {
@@ -14,34 +14,43 @@ enum EventStyle: Hashable {
         case .build: "build"
         case .git: "git"
         case .chat: "chat"
-        case .twitch: "twitch"
+        case .primeSubscription, .twitch: "twitch"
         }
     }
 
     var icon: String {
         switch self {
-        case .me: "person.fill"
+        case .me: "tv.fill"
         case .claude: "sparkle"
         case .codex: "curlybraces"
         case .agent: "terminal"
         case .build: "hammer.fill"
-        case .git: "arrow.triangle.branch"
+        case .git: "arrow.triangle.merge"
         case .chat: "bubble.left.fill"
+        case .primeSubscription: "crown.fill"
         case .twitch(let kind): kind.icon
         }
     }
 
     var color: Color {
         switch self {
-        case .me: .yellow
-        case .claude: Color(red: 0.91, green: 0.52, blue: 0.4)
+        // the red of Twitch's broadcaster badge
+        case .me: Color(hex: 0xE91916)
+        case .claude: Color(hex: 0xD97757)
         case .codex: .indigo
         case .agent: .mint
-        case .build: .orange
-        case .git: .cyan
+        case .build: Color(hex: 0x3088FF)
+        case .git: Color(hex: 0x20C5FF)
         case .chat: .purple
+        case .primeSubscription: Color(hex: 0xFC6203)
         case .twitch(let kind): kind.color
         }
+    }
+}
+
+extension Color {
+    init(hex: Int) {
+        self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
     }
 }
 
@@ -57,7 +66,7 @@ extension StreamEvent {
         case .manual: .me
         case .build: .build
         case .git: .git
-        case .twitch: kind == .chat ? .chat : .twitch(kind)
+        case .twitch: kind == .chat ? .chat : isPrimeSubscription ? .primeSubscription : .twitch(kind)
         }
     }
 
@@ -72,7 +81,7 @@ private extension StreamEvent.Kind {
     var icon: String {
         switch self {
         case .milestone, .task, .chat, .follow: "heart.fill"
-        case .subscription: "star.fill"
+        case .subscription: "star.hexagon.fill"
         case .giftedSubscription: "gift.fill"
         case .raid: "person.3.fill"
         case .cheer: "diamond.fill"
@@ -88,12 +97,11 @@ private extension StreamEvent.Kind {
 
     var color: Color {
         switch self {
-        case .milestone, .task, .chat, .follow: .pink
-        case .subscription, .giftedSubscription: Color(red: 0.72, green: 0.55, blue: 1)
-        case .raid: .orange
+        case .milestone, .task, .chat, .follow, .subscription, .giftedSubscription: Color(hex: 0xB88DFF)
+        case .raid: Color(hex: 0xFC9231)
         case .cheer, .powerUp: .cyan
         case .reward: .green
-        case .hypeTrain: .yellow
+        case .hypeTrain: Color(hex: 0xFCC831)
         case .charity: .red
         case .goal, .poll, .prediction: .blue
         }

@@ -63,18 +63,18 @@ final class Simulator {
     static let communityChoices = choices { $0.source == .twitch }
     private static let samples: [Sample] = [
         .project(.claude, .agent, author: "claude", project: "Stream-Widget", work: .feature, "Building the two-pane widget layout"),
-        .project(.git, .git, project: "Stream-Widget", "Committed to feature/session-log"),
+        .project(.git, .git, project: "Stream-Widget", "1 commit to feature/session-log"),
         .task(
             "Task that finishes", author: "claude", project: "Stream-Widget", work: .bug, "Fixing the restore button",
             result: .init(status: .completed, message: "Fixed the restore button")
         ),
         .project(.codex, .agent, author: "codex", project: "Website", work: .bug, "Fixing timestamps that drift after midnight"),
         .project(.me, .manual, "Taking five, back soon"),
-        .project(.build, .build, project: "Stream-Widget", "StreamWidget build failed with 2 errors"),
+        .project(.build, .build, project: "Stream-Widget", "Build failed with 2 errors"),
         .project(.claude, .agent, author: "claude", project: "Stream-Widget", work: .test, "Finished the layout tests, which now cover narrow windows and messages that wrap onto several lines"),
         .project(.codex, .agent, author: "codex", project: "Website", work: .refactor, "Simplifying how messages are stored"),
         .project(.me, .manual, work: .design, "Next up: the settings page"),
-        .project(.build, .build, project: "Stream-Widget", "StreamWidget build fixed"),
+        .project(.build, .build, project: "Stream-Widget", "Build fixed"),
         .project(.git, .git, project: "Stream-Widget", "3 commits to main"),
         .task(
             "Task that fails", author: "codex", project: "Website", work: .performance, "Speeding up the history search",
@@ -88,9 +88,9 @@ final class Simulator {
         .chat(from: "devclub", details: ChatDetails(color: "#0000FF", emotes: [.init(id: "425618", start: 0, end: 2)]), "LUL"),
         .chat("Animated emote", from: "bytewave", details: ChatDetails(emotes: [0, 10, 20].map { .init(id: "emotesv2_dcd06b30a5c24f6eb871e8f5edbd44f7", start: $0, end: $0 + 8) }), "DinoDance DinoDance DinoDance all green"),
         .chat("Wall of text", from: "mossy_dev", "so I tried the same thing on my own project last week and the list kept redrawing every single row whenever a new message came in. it took me way too long to work out why: the whole stack was laid out again on every frame, even the rows you couldn't see. moving to a collection view fixed most of it, but then the scroll position jumped around whenever something new arrived. did you run into that too, and how did you keep it in place? also, will you share the code when it's done? I'd love to read"),
-        .twitch("Follow", .follow, from: "nightowl", "nightowl followed"),
-        .twitch("Several follows", .follow, from: "mossy_dev", "mossy_dev and 4 others followed"),
-        .twitch("Raid", .raid, from: "devclub", "42 raiders from devclub have joined!"),
+        .twitch("Follow", .follow, from: "nightowl", "nightowl is now following!"),
+        .twitch("Several follows", .follow, from: "mossy_dev", "mossy_dev and 4 others are now following!"),
+        .twitch("Raid", .raid, from: "devclub", "devclub has raided with 42 viewers!"),
         .chat(from: "nightowl", details: ChatDetails(color: "#FF69B4", role: .moderator, badges: ["moderator/1"]), "raid hype!!"),
         .chat(from: "bytewave", "tests passing on the first try, suspicious"),
         .twitch("Sub", .subscription, from: "nightowl", "nightowl subscribed with Prime."),
@@ -100,7 +100,7 @@ final class Simulator {
         .twitch("Gift bomb of 10", .giftedSubscription, from: "devclub", "devclub is gifting 10 Tier 1 Subs to the community! They've gifted a total of 30 in the channel!"),
         .twitch("Gift bomb of 50", .giftedSubscription, from: "nightowl", "nightowl is gifting 50 Tier 1 Subs to the community! They've gifted a total of 50 in the channel!"),
         .twitch("Gift bomb of 100", .giftedSubscription, from: "pixelpilot", "pixelpilot is gifting 100 Tier 1 Subs to the community! They've gifted a total of 120 in the channel!"),
-        .twitch("Hype train start", .hypeTrain, "A hype train started!"),
+        .twitch("Hype train start", .hypeTrain, "A hype train has started!"),
         .twitch("Channel point reward", .reward, from: "nightowl", "nightowl redeemed Pick the next song"),
         .twitch("Power-up", .powerUp, from: "devclub", "devclub used On-Screen Celebration for 50 bits"),
         .twitch("Hype train end", .hypeTrain, "The hype train reached level 3!"),

@@ -24,6 +24,8 @@ Works with OBS 33.0.3 on macOS. It needs no password, plugin or other software.
 
 To add the overlay to more scenes, switch to each one and click the button again. They all share the same source.
 
+**Using a green screen?** Put the camera source above the overlay in the **Sources** list, with its background keyed out, and move it over the left side of the widget. The backdrop then shows behind you. Choose the backdrop image in Stream Widget's settings.
+
 **Already have a source for the widget?** Choose it under **Overlay source** instead of clicking the button, and it keeps its size and position. The list shows only **macOS Screen Capture** sources with **Method** set to **Window Capture**.
 
 OBS saves scripts with each scene collection. Repeat both sections in any other collection that shows the overlay.
@@ -34,6 +36,7 @@ Open OBS and Stream Widget in either order, then show the widget. **Start Sessio
 
 - Scrolling the widget shows on stream, including the **Jump to Latest** button.
 - The Dashboard and other Stream Widget windows are never captured by this source.
+- The widget keeps its proportions when you resize it. If its size changes, check that the source still fits the scene.
 - While the widget is hidden or the app is closed, OBS may keep showing the last image. Hide the source in OBS to remove it.
 
 ## Update the script

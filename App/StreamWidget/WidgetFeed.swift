@@ -18,11 +18,11 @@ struct WidgetFeed: View {
     var body: some View {
         FeedList(
             entries: entries,
-            spacing: category == .project ? 14 : 8,
+            spacing: 2,
             images: images,
             spotlight: widget.spotlight,
             held: held,
-            style: FeedStyle(lineLimit: widget.lineLimit(for: category), font: widget.font, scale: widget.textScale),
+            style: FeedStyle(lineLimit: widget.lineLimit(for: category), font: widget.font, scale: widget.textScale, streamerName: widget.streamerName),
             fadeDelay: widget.fadeDelay(for: category),
             isFollowing: $isFollowing,
             hasNewer: $hasNewer
@@ -45,11 +45,10 @@ private struct JumpButton: View {
     var body: some View {
         Button(action: action) {
             Label("Jump to Latest", systemImage: "arrow.down")
-                .widgetFont(size: 12, weight: .semibold)
-                .foregroundStyle(.black)
+                .widgetFont(size: 15, weight: .semibold)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(.mint, in: .capsule)
+                .capsuleBackground()
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)

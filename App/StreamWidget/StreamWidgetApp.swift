@@ -11,6 +11,7 @@ enum EntryPoint {
         case HeaderHelper.argument:
             HeaderHelper.run(for: .streamWidget)
         default:
+            WidgetFont.registerBundled()
             StreamWidgetApp.main()
         }
     }

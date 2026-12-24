@@ -57,7 +57,7 @@ struct MainWindow: View {
                 case .history: HistoryPage(history: runtime.history, events: runtime.events)
                 case .simulator: SimulatorPage(runtime: runtime)
                 case .integrations: IntegrationsPage(twitch: runtime.twitch, approvals: runtime.server.approvals, projects: runtime.projects)
-                case .widget: WidgetPage(widget: runtime.widget)
+                case .widget: WidgetPage(widget: runtime.widget, artwork: runtime.artwork)
                 case .promos: PromosPage(promos: runtime.promos, widget: runtime.widget)
                 case .settings: SettingsPage(notifier: runtime.notifier, history: runtime.history)
                 }

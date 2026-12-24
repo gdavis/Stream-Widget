@@ -53,7 +53,7 @@ public final class ProjectPublisher {
             group.count += 1
             commits[branch] = group
             _ = try? events.update(group.event.id, message: "\(group.count) commits\(target)")
-        } else if let event = try? events.add("Committed\(target)", source: .git, project: branch.folder.lastPathComponent) {
+        } else if let event = try? events.add("1 commit\(target)", source: .git, project: branch.folder.lastPathComponent) {
             commits[branch] = CommitGroup(event: event)
         }
     }
@@ -63,10 +63,10 @@ public final class ProjectPublisher {
         switch result {
         case .succeeded:
             guard failures.removeValue(forKey: build) != nil else { return }
-            _ = try? events.add("\(build.scheme) build fixed", source: .build, project: build.project.lastPathComponent)
+            _ = try? events.add("Build fixed", source: .build, project: build.project.lastPathComponent)
         case .failed(let errors):
             let details = errors == 0 ? "" : " with \(errors) \(errors == 1 ? "error" : "errors")"
-            let message = "\(build.scheme) build failed\(details)"
+            let message = "Build failed\(details)"
             if let id = failures[build] {
                 _ = try? events.update(id, message: message)
             } else {

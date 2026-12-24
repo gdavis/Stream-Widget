@@ -25,7 +25,7 @@ extension TwitchEvent.Post {
         switch topic {
         case .follow:
             let viewer = try read(Viewer.self)
-            self = post("follow-\(viewer.userId)", .follow, "\(viewer.userName) followed", from: viewer)
+            self = post("follow-\(viewer.userId)", .follow, "\(viewer.userName) is now following!", from: viewer)
         case .reward:
             let viewer = try read(Viewer.self), redemption = try read(Redemption.self)
             self = post(redemption.id, .reward, "\(viewer.userName) redeemed \(redemption.reward.title)", from: viewer)
@@ -42,7 +42,7 @@ extension TwitchEvent.Post {
             let viewer = try read(Viewer.self)
             self = post(messageID, .powerUp, "\(viewer.userName) used \(use.name) for \(use.bits) bits", from: viewer)
         case .hypeTrainStart:
-            self = post("start-\(try read(HypeTrain.self).id)", .hypeTrain, "A hype train started!")
+            self = post("start-\(try read(HypeTrain.self).id)", .hypeTrain, "A hype train has started!")
         case .hypeTrainEnd:
             let train = try read(HypeTrain.self)
             self = post("end-\(train.id)", .hypeTrain, "The hype train reached level \(train.level)!")

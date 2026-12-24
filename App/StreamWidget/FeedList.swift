@@ -6,8 +6,9 @@ import SwiftUI
 struct FeedStyle: Equatable {
     /// How many lines a row's text can take, or nothing to show all of it.
     var lineLimit: Int?
-    var font = WidgetFont.monospaced
+    var font = WidgetFont.sourceSans
     var scale: CGFloat = 1
+    var streamerName = ""
 }
 
 /// A scrolling list of widget rows that only draws the ones in view.
@@ -489,6 +490,7 @@ private struct FeedRow: View {
             .animation(.easeOut(duration: isFaded ? 1 : 0.15)) { $0.opacity(isFaded ? 0 : 1) }
             .environment(\.widgetFont, style.font)
             .environment(\.widgetScale, style.scale)
+            .environment(\.streamerName, style.streamerName)
             .environment(images)
             // a reused row would otherwise keep the last entry's state
             .id(entry.id)

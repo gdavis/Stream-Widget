@@ -61,7 +61,7 @@ public final class TwitchPublisher {
         group.others += 1
         follows = group
         let others = "\(group.others) \(group.others == 1 ? "other" : "others")"
-        _ = try? events.update(group.event.id, message: "\(group.firstFollower) and \(others) followed")
+        _ = try? events.update(group.event.id, message: "\(group.firstFollower) and \(others) are now following!")
         return true
     }
 

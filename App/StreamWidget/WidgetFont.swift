@@ -1,4 +1,6 @@
 import AppKit
+import CoreText
+import OSLog
 import SwiftUI
 
 /// The typeface the widget's text uses.
@@ -6,12 +8,26 @@ enum WidgetFont: Hashable {
     case monospaced, standard, rounded, serif
     case installed(family: String)
 
+    /// Built into the app, and the same typeface Mimir uses.
+    static let sourceSans = WidgetFont.installed(family: "Source Sans 3")
     static let system: [WidgetFont] = [.monospaced, .standard, .rounded, .serif]
     private static let familyPrefix = "family:"
 
     @MainActor
     static var installed: [WidgetFont] {
         NSFontManager.shared.availableFontFamilies.map { .installed(family: $0) }
+    }
+
+    /// Makes the fonts in the app's bundle available. Call before anything reads a saved font.
+    static func registerBundled() {
+        let files = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? []
+        CTFontManagerRegisterFontURLs(files as CFArray, .process, true) { errors, _ in
+            for error in errors as? [CFError] ?? [] {
+                Logger(subsystem: "local.streamwidget.StreamWidget", category: "Fonts")
+                    .error("Couldn’t load a font: \(error.localizedDescription)")
+            }
+            return true
+        }
     }
 
     /// Reads a saved font. Fails for a family that's no longer installed.
@@ -53,7 +69,7 @@ enum WidgetFont: Hashable {
 }
 
 extension EnvironmentValues {
-    @Entry var widgetFont = WidgetFont.monospaced
+    @Entry var widgetFont = WidgetFont.sourceSans
     /// How much larger than usual to draw the widget's text and everything sized to match it.
     @Entry var widgetScale: CGFloat = 1
 }

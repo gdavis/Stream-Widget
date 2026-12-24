@@ -87,6 +87,12 @@ struct TwitchMessageTests {
         #expect(post.message == "Something happened")
     }
 
+    @Test(arguments: [("42", "devclub has raided with 42 viewers!"), ("1", "devclub has raided with 1 viewer!")])
+    func raidsStartWithTheRaider(viewers: String, expected: String) throws {
+        let post = try post(#"@display-name=devclub;id=m1;msg-id=raid;msg-param-displayName=devclub;msg-param-viewerCount=\#(viewers);system-msg=\#(viewers)\sraiders\sfrom\sdevclub\shave\sjoined! :tmi.twitch.tv USERNOTICE #dallas"#)
+        #expect(post.message == expected)
+    }
+
     @Test func otherNoticesAndChannelsAreLeftOut() {
         #expect(event("@display-name=a;id=m1;msg-id=viewermilestone;system-msg=Hi :tmi.twitch.tv USERNOTICE #c") == nil)
         #expect(event("@id=m1;room-id=1;source-room-id=2 :a!a@a PRIVMSG #c :from another channel") == nil)

@@ -1,7 +1,7 @@
 import StreamEvents
 import SwiftUI
 
-/// The promos that take turns in the widget's header.
+/// The promos that take turns at the top of the widget.
 struct PromosPage: View {
     @Bindable var promos: PromosModel
     let widget: WidgetController
@@ -25,7 +25,7 @@ struct PromosPage: View {
             } header: {
                 SectionHeader(
                     title: "Timing",
-                    subtitle: "During a live session, promos take turns in place of the top supporter in the widget’s header. A narrow widget has no room for either."
+                    subtitle: "During a live session, promos take turns in place of the top supporter at the top of the widget."
                 )
             }
             Section("Messages") {
