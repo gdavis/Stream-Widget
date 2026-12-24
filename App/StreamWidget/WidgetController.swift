@@ -81,6 +81,9 @@ final class WidgetController {
     @ObservationIgnored var buttonFrames: [StreamEvent.Category: CGRect] = [:] {
         didSet { window?.buttonFrames = Array(buttonFrames.values) }
     }
+    /// Where the header ends, in points from the top of the window.
+    @ObservationIgnored var headerBottom: CGFloat = 0
+    @ObservationIgnored var showDashboard: () -> Void = {}
     @ObservationIgnored private let events: EventManager
     @ObservationIgnored private let images: ChatImages
     @ObservationIgnored private var window: WidgetWindow?
@@ -147,7 +150,7 @@ final class WidgetController {
         let host = NSHostingView(rootView: WidgetView(widget: self, events: events).environment(images))
         host.sizingOptions = [.minSize]
         panel.contentView = host
-        panel.clicked = { [weak self] in self?.click(at: $0) }
+        panel.clicked = { [weak self] in self?.click(at: $0, count: $1) }
         if let screen = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(.init(x: screen.maxX - 808, y: screen.midY + 180))
         }
@@ -160,9 +163,14 @@ final class WidgetController {
         visible = false
     }
 
-    private func click(at point: NSPoint) {
+    private func click(at point: NSPoint, count: Int) {
         guard spotlight.entry == nil else { return spotlight.close() }
-        let view = window?.contentView?.superview?.hitTest(point)
+        guard let window else { return }
+        if window.frame.height - point.y < headerBottom {
+            if count == 2 { showDashboard() }
+            return
+        }
+        let view = window.contentView?.superview?.hitTest(point)
         let list = sequence(first: view, next: { $0?.superview }).lazy.compactMap { $0 as? FeedCollectionView }.first
         list?.click(at: point)
     }
@@ -172,8 +180,8 @@ final class WidgetWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
     var buttonFrames: [CGRect] = []
-    /// Called with where the mouse was, in window coordinates, when it's pressed and released without dragging.
-    var clicked: (NSPoint) -> Void = { _ in }
+    /// Called with where the mouse was, in window coordinates, and the click count when it's pressed and released without dragging.
+    var clicked: (NSPoint, Int) -> Void = { _, _ in }
     private var dragOffset: NSPoint?
     private var isDragging = false
 
@@ -200,7 +208,7 @@ final class WidgetWindow: NSWindow {
         case .leftMouseUp:
             if let offset = dragOffset {
                 dragOffset = nil
-                if !isDragging { clicked(offset) }
+                if !isDragging { clicked(offset, event.clickCount) }
                 return
             }
         default:

@@ -10,6 +10,7 @@ struct WidgetView: View {
         VStack(spacing: 14) {
             WidgetHeader(events: events)
             Rectangle().fill(.white.opacity(0.2)).frame(height: 1)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { widget.headerBottom = $0 }
             WidgetPanes(widget: widget, events: events)
         }
         .modifier(WidgetText())

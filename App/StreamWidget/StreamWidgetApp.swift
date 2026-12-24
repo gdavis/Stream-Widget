@@ -32,13 +32,13 @@ struct StreamWidgetApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            StatusMenu(runtime: delegate.runtime) {
-                section = .dashboard
-                showMainWindow()
-            }
+            StatusMenu(runtime: delegate.runtime, showDashboard: showDashboard)
         } label: {
             StatusIcon(events: delegate.runtime.events)
-                .onAppear { delegate.showMainWindow = showMainWindow }
+                .onAppear {
+                    delegate.showMainWindow = showMainWindow
+                    delegate.runtime.widget.showDashboard = showDashboard
+                }
         }
         Window("Stream Widget", id: MainWindow.windowID) {
             MainWindow(runtime: delegate.runtime, section: $section)
@@ -55,6 +55,11 @@ struct StreamWidgetApp: App {
                 .keyboardShortcut(",")
             }
         }
+    }
+
+    private func showDashboard() {
+        section = .dashboard
+        showMainWindow()
     }
 
     private func showMainWindow() {
