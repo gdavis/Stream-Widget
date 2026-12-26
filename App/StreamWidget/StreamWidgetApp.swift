@@ -10,6 +10,8 @@ enum EntryPoint {
             HeaderHelper.printLaunchChain()
         case HeaderHelper.argument:
             HeaderHelper.run(for: .streamWidget)
+        case StdioBridge.argument:
+            StdioBridge.run(for: .streamWidget)
         default:
             WidgetFont.registerBundled()
             StreamWidgetApp.main()
