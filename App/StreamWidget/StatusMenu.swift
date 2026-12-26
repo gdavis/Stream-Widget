@@ -5,7 +5,7 @@ struct StatusIcon: View {
     let events: EventManager
 
     var body: some View {
-        Image(systemName: events.isLive ? "record.circle.fill" : "record.circle")
+        Image(events.isLive ? .cameraLive : .cameraIdle)
             .accessibilityLabel(events.isLive ? "Stream Widget, session running" : "Stream Widget, no session")
     }
 }

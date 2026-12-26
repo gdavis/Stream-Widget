@@ -1,0 +1,62 @@
+{
+  "fill": {
+    "solid": "srgb:0.32549,0.30588,0.58431,1.00000"
+  },
+  "groups": [
+    {
+      "name": "Broadcaster",
+      "glass": false,
+      "specular": false,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "layers": [
+        {
+          "name": "Camera",
+          "image-name": "04-Camera.svg",
+          "glass": false,
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Red panel",
+          "image-name": "03-Panel.svg",
+          "glass": false
+        }
+      ]
+    },
+    {
+      "name": "Desktop",
+      "glass": false,
+      "specular": false,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "layers": [
+        {
+          "name": "Wallpaper",
+          "image-name": "02-Wallpaper.svg",
+          "glass": false
+        },
+        {
+          "name": "Monitor",
+          "image-name": "01-Monitor.svg",
+          "glass": false
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
