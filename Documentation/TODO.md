@@ -88,6 +88,11 @@ Research first:
   listens on this Mac.
 - PayPal's API eligibility, fees and how quickly notifications arrive.
 
+## RevenueCat purchases
+
+Celebrate new Mimir subscribers and one-time purchases in the community pane.
+See [the feature idea](RevenueCat-Purchases.md).
+
 ## More categories and pane assignment
 
 - More categories, such as `activity` for small progress updates. Agents
