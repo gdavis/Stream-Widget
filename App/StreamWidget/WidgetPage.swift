@@ -11,7 +11,9 @@ struct WidgetPage: View {
                 Toggle("Confetti for subs, gifted subs, cheers and donations", isOn: $widget.showsConfetti)
             }
             Section("Window") {
-                Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
+                Picker("Window position", selection: $widget.windowPosition) {
+                    ForEach(WindowPosition.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             }
             ArtworkSection(widget: widget, artwork: artwork)
             Section("Messages") {
@@ -63,6 +65,16 @@ private struct FadeDelayPicker: View {
                 Text(delay.title).tag(delay)
                 if delay == .never { Divider() }
             }
+        }
+    }
+}
+
+private extension WindowPosition {
+    var title: String {
+        switch self {
+        case .normal: "Normal"
+        case .top: "Keep on top"
+        case .bottom: "Keep on bottom"
         }
     }
 }

@@ -19,11 +19,35 @@ enum FadeDelay: Int, CaseIterable {
     }
 }
 
+/// Where the widget sits among other windows.
+enum WindowPosition: String, CaseIterable {
+    case normal
+    case top
+    case bottom
+
+    fileprivate var level: NSWindow.Level {
+        switch self {
+        case .normal: .normal
+        case .top: .floating
+        // NOTE: The desktop's own levels would be lower still, but OBS leaves windows at those levels out of its list.
+        case .bottom: .init(rawValue: NSWindow.Level.normal.rawValue - 1)
+        }
+    }
+
+    fileprivate var collectionBehavior: NSWindow.CollectionBehavior {
+        switch self {
+        // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
+        case .normal, .top: .managed
+        case .bottom: [.stationary, .canJoinAllSpaces]
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class WidgetController {
     static let title = "Overlay"
-    private static let alwaysOnTopKey = "WidgetAlwaysOnTop"
+    private static let windowPositionKey = "WidgetWindowPosition"
     private static let fontKey = "WidgetFont"
     private static let fontSizeKey = "WidgetFontSize"
     private static let backdropRadiusKey = "WidgetBackdropRadius"
@@ -40,10 +64,10 @@ final class WidgetController {
         didSet { UserDefaults.standard.set(fontSize, forKey: Self.fontSizeKey) }
     }
     var textScale: CGFloat { fontSize / WidgetText.size }
-    var isAlwaysOnTop = UserDefaults.standard.bool(forKey: alwaysOnTopKey) {
+    var windowPosition = UserDefaults.standard.string(forKey: windowPositionKey).flatMap(WindowPosition.init) ?? .normal {
         didSet {
-            UserDefaults.standard.set(isAlwaysOnTop, forKey: Self.alwaysOnTopKey)
-            window?.level = level
+            UserDefaults.standard.set(windowPosition.rawValue, forKey: Self.windowPositionKey)
+            window?.position = windowPosition
         }
     }
     /// How round the backdrop's top left corner is, in points at the artwork's full size.
@@ -126,8 +150,6 @@ final class WidgetController {
         }
     }
 
-    private var level: NSWindow.Level { isAlwaysOnTop ? .floating : .normal }
-
     private func makeWindow() -> WidgetWindow {
         let screen = NSScreen.main?.visibleFrame
         let canvas = WidgetLayout.canvas
@@ -143,11 +165,9 @@ final class WidgetController {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
-        panel.level = level
+        panel.position = windowPosition
         // hiding the app would otherwise take the widget off the stream
         panel.canHide = false
-        // NOTE: Floating windows otherwise disappear in Mission Control, which would interrupt capture.
-        panel.collectionBehavior = .managed
         let host = NSHostingView(rootView: WidgetView(widget: self, events: events, promos: promos, artwork: artwork).environment(images))
         host.sizingOptions = [.minSize]
         panel.contentView = host
@@ -177,6 +197,12 @@ final class WidgetController {
 final class WidgetWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+    var position = WindowPosition.normal {
+        didSet {
+            level = position.level
+            collectionBehavior = position.collectionBehavior
+        }
+    }
     var buttonFrames: [CGRect] = []
     /// Called with where the mouse was, in window coordinates, and the click count when it's pressed and released without dragging.
     var clicked: (NSPoint, Int) -> Void = { _, _ in }

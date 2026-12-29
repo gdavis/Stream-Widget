@@ -64,7 +64,7 @@ Clicking a message in either pane grows it out of its row to fill the widget, so
 - Dragging still moves the widget, with or without a message open.
 
 ### Window behavior
-The widget has a stable capture title, borderless presentation, resizing, remembered dimensions and position, configurable background and optional always-on-top behavior. Use adaptive SwiftUI layouts to vary visible row count, typography and metadata based on available space. Share rendering components with native previews.
+The widget has a stable capture title, borderless presentation, resizing, remembered dimensions and position, configurable background and a choice of normal, always-on-top or always-on-bottom position. On the bottom it stays under other windows, shows on every Space and is still captured by OBS. Use adaptive SwiftUI layouts to vary visible row count, typography and metadata based on available space. Share rendering components with native previews.
 
 ## Event architecture
 ```text
