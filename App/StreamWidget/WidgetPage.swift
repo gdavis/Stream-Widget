@@ -7,6 +7,9 @@ struct WidgetPage: View {
 
     var body: some View {
         Form {
+            Section {
+                Toggle("Confetti for subs, gifted subs, cheers and donations", isOn: $widget.showsConfetti)
+            }
             Section("Window") {
                 Toggle("Keep on top of other windows", isOn: $widget.isAlwaysOnTop)
             }
@@ -20,7 +23,6 @@ struct WidgetPage: View {
                 }
                 FadeDelayPicker(title: "Fade out project messages", selection: $widget.projectFadeDelay)
                 FadeDelayPicker(title: "Fade out community messages", selection: $widget.communityFadeDelay)
-                Toggle("Confetti for subs, gifted subs, cheers and donations", isOn: $widget.showsConfetti)
             }
             Section("Text") {
                 Picker("Font", selection: $widget.font) {
