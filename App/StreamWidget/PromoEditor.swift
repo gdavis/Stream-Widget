@@ -5,19 +5,22 @@ import SwiftUI
 struct PromoDraft: Identifiable {
     let id: PromoMessage.ID
     let title: String
+    let isOn: Bool
     var text: AttributedString
 
-    var message: PromoMessage? { PromoMessage(id: id, text: text) }
+    var message: PromoMessage? { PromoMessage(id: id, isOn: isOn, text: text) }
 
     init() {
         id = UUID()
         title = "Add Promo"
+        isOn = true
         text = AttributedString()
     }
 
     init(_ message: PromoMessage) {
         id = message.id
         title = "Edit Promo"
+        isOn = message.isOn
         text = message.text
     }
 }

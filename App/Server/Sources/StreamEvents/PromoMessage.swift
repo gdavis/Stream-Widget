@@ -41,6 +41,8 @@ public struct PromoLine: Codable, Hashable, Sendable {
 /// A promo for the widget's header, which shows its lines one at a time.
 public struct PromoMessage: Codable, Hashable, Identifiable, Sendable {
     public let id: UUID
+    /// Whether the promo gets a turn. One that's off stays saved.
+    public var isOn: Bool
     public let lines: [PromoLine]
 
     /// The whole promo with its styles, for editing.
@@ -51,7 +53,7 @@ public struct PromoMessage: Codable, Hashable, Identifiable, Sendable {
     }
 
     /// Makes a promo with a line for each line of text, leaving out blank ones. Only promo colors and weights are kept. Fails when nothing is left.
-    public init?(id: UUID = UUID(), text: AttributedString) {
+    public init?(id: UUID = UUID(), isOn: Bool = true, text: AttributedString) {
         let lines = text.characters.split(whereSeparator: \.isNewline).compactMap { line -> PromoLine? in
             guard let start = line.firstIndex(where: { !$0.isWhitespace }),
                   let last = line.lastIndex(where: { !$0.isWhitespace }) else { return nil }
@@ -59,14 +61,23 @@ public struct PromoMessage: Codable, Hashable, Identifiable, Sendable {
         }
         guard !lines.isEmpty else { return nil }
         self.id = id
+        self.isOn = isOn
         self.lines = lines
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        // missing from promos that were saved before they could be turned off
+        isOn = try values.decodeIfPresent(Bool.self, forKey: .isOn) ?? true
+        lines = try values.decode([PromoLine].self, forKey: .lines)
     }
 }
 
 extension [PromoMessage] {
-    /// The promo that follows another one, going back to the first after the last. Also starts from the first when the other one is gone.
+    /// The promo that follows another one, going back to the first after the last and skipping any that are off. Also starts from the first when the other one is gone.
     public func next(after id: PromoMessage.ID?) -> PromoMessage? {
-        guard let index = firstIndex(where: { $0.id == id }), index + 1 < count else { return first }
-        return self[index + 1]
+        let start = firstIndex { $0.id == id }.map { $0 + 1 } ?? 0
+        return (self[start...] + self[..<start]).first(where: \.isOn)
     }
 }

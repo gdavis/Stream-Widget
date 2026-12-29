@@ -61,6 +61,41 @@ struct PromoMessageTests {
         #expect(try JSONDecoder().decode(PromoMessage.self, from: JSONEncoder().encode(promo)) == promo)
     }
 
+    @Test func aPromoThatIsOffStaysOffWhenEditedAndSaved() throws {
+        let promo = try #require(PromoMessage(isOn: false, text: "Download Mimir"))
+        #expect(PromoMessage(id: promo.id, isOn: promo.isOn, text: promo.text) == promo)
+        #expect(try JSONDecoder().decode(PromoMessage.self, from: JSONEncoder().encode(promo)) == promo)
+    }
+
+    @Test func promosSavedBeforeTheyCouldBeTurnedOffAreOn() throws {
+        let saved = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","lines":[{"spans":[{"text":"Download Mimir","weight":"bold"}]}]}"#
+        let promo = try JSONDecoder().decode(PromoMessage.self, from: Data(saved.utf8))
+        #expect(promo.isOn)
+        #expect(promo.lines.map(\.text) == ["Download Mimir"])
+    }
+
+    @Test func promosThatAreOffAreSkipped() {
+        var promos = promos("one", "two", "three")
+        promos[0].isOn = false
+        promos[1].isOn = false
+        #expect(promos.next(after: nil) == promos[2])
+        #expect(promos.next(after: promos[2].id) == promos[2])
+    }
+
+    @Test func turningOffTheLastPlayedPromoKeepsItsPlace() {
+        var promos = promos("one", "two", "three")
+        promos[1].isOn = false
+        #expect(promos.next(after: promos[1].id) == promos[2])
+    }
+
+    @Test func nothingShowsWhenEveryPromoIsOff() {
+        var promos = promos("one", "two")
+        promos[0].isOn = false
+        promos[1].isOn = false
+        #expect(promos.next(after: nil) == nil)
+        #expect(promos.next(after: promos[0].id) == nil)
+    }
+
     @Test func promosTakeTurnsAndStartOver() {
         let promos = promos("one", "two", "three")
         #expect(promos.next(after: nil) == promos[0])

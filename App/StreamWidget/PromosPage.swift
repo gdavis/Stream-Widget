@@ -32,7 +32,13 @@ struct PromosPage: View {
                 ForEach(promos.messages) { message in
                     PromoRow(
                         lines: message.lines.map(\.text),
+                        isOn: message.isOn,
                         canPlay: widget.visible,
+                        setOn: { isOn in
+                            var changed = message
+                            changed.isOn = isOn
+                            promos.save(changed)
+                        },
                         play: { promos.restart(playing: message) },
                         edit: { draft = PromoDraft(message) },
                         remove: { promos.remove(message.id) }
@@ -48,7 +54,9 @@ struct PromosPage: View {
 
 private struct PromoRow: View {
     let lines: [String]
+    let isOn: Bool
     let canPlay: Bool
+    let setOn: (Bool) -> Void
     let play: () -> Void
     let edit: () -> Void
     let remove: () -> Void
@@ -64,6 +72,9 @@ private struct PromoRow: View {
                 .accessibilityLabel("Edit \(title)")
             Button("Remove", role: .destructive, action: remove)
                 .accessibilityLabel("Remove \(title)")
+            Toggle(title, isOn: Binding { isOn } set: { setOn($0) })
+                .labelsHidden()
+                .toggleStyle(.switch)
         } label: {
             Text(title)
             if lines.count > 1 {
