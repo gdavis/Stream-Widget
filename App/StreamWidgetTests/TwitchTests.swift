@@ -1,3 +1,4 @@
+import Foundation
 import StreamEvents
 @testable import StreamTwitch
 import Testing
@@ -72,10 +73,31 @@ struct TwitchMessageTests {
         #expect(post.chat?.isHighlighted == isHighlighted)
     }
 
+    @Test func aCheersWordsLeaveOutItsBitsAndEmotes() throws {
+        let post = try post("@bits=100;display-name=Ronni;emotes=25:9-13;id=m1 :ronni!ronni@ronni PRIVMSG #c :cheer100 Kappa nice work")
+        #expect(post.details.amount == 100)
+        #expect(post.details.words == "nice work")
+    }
+
+    @Test func aCheerKeepsItsVoiceCommand() throws {
+        let post = try post("@bits=1000;display-name=Ronni;id=m1 :ronni!ronni@ronni PRIVMSG #c :cheer1000 voiceRussell Hey this message is in Russell's voice!")
+        #expect(post.details.words == "voiceRussell Hey this message is in Russell's voice!")
+    }
+
+    @Test(arguments: [
+        ("resub;msg-param-cumulative-months=6", 6), ("sub;msg-param-cumulative-months=1", nil), ("subgift", 1),
+        ("submysterygift;msg-param-mass-gift-count=20", 20), ("raid;msg-param-viewerCount=42", 42)
+    ] as [(String, Decimal?)])
+    func noticesKeepTheirAmount(tags: String, amount: Decimal?) throws {
+        let post = try post(#"@display-name=ronni;id=m1;msg-id=\#(tags);system-msg=Something\shappened :tmi.twitch.tv USERNOTICE #dallas"#)
+        #expect(post.details.amount == amount)
+    }
+
     @Test func resubsIncludeTheViewersNote() throws {
         let post = try post(#"@display-name=ronni;id=m1;login=ronni;msg-id=resub;system-msg=ronni\shas\ssubscribed\sfor\s6\smonths!;user-id=1 :tmi.twitch.tv USERNOTICE #dallas :Great stream -- keep it up!"#)
         #expect(post.kind == .subscription)
         #expect(post.message == "ronni has subscribed for 6 months! “Great stream -- keep it up!”")
+        #expect(post.details.words == "Great stream -- keep it up!")
     }
 
     @Test(arguments: [

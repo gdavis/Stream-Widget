@@ -40,6 +40,8 @@ private actor FakeTwitch {
             return reply(200, Self.badges(("vip", "1", "shared-vip"), ("subscriber", "0", "shared-sub")))
         case "badges":
             return reply(200, url.query() == "broadcaster_id=42" ? Self.badges(("subscriber", "0", "own-sub")) : "")
+        case "users":
+            return reply(200, url.query() == "id=7" ? #"{"data":[{"id":"7","profile_image_url":"https://a/7.png"}]}"# : #"{"data":[]}"#)
         default:
             return reply(200, "")
         }
@@ -124,6 +126,12 @@ struct TwitchAccountTests {
         let account = try await signedIn(FakeTwitch())
         let badges = try await account.badges().mapValues(\.lastPathComponent)
         #expect(badges == ["vip/1": "shared-vip", "subscriber/0": "own-sub"])
+    }
+
+    @Test func viewersPicturesAreLookedUp() async throws {
+        let account = try await signedIn(FakeTwitch())
+        #expect(try await account.picture(ofUser: "7") == URL(string: "https://a/7.png"))
+        #expect(try await account.picture(ofUser: "8") == nil)
     }
 
     @Test func requestsThatFailTogetherShareOneRenewal() async throws {

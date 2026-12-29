@@ -50,6 +50,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
     public let category: Category
     public internal(set) var work: Work?
     public let chat: ChatDetails?
+    public let details: EventDetails
     public internal(set) var message: String
     public internal(set) var status: Status?
     public internal(set) var finishedAt: Date?
@@ -66,6 +67,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         category: Category? = nil,
         work: Work? = nil,
         chat: ChatDetails? = nil,
+        details: EventDetails = EventDetails(),
         message: String,
         status: Status? = nil,
         finishedAt: Date? = nil,
@@ -81,6 +83,7 @@ public struct StreamEvent: Identifiable, Equatable, Sendable {
         self.category = category ?? (source == .twitch ? .community : .project)
         self.work = work
         self.chat = chat
+        self.details = details
         self.message = message
         self.status = status
         self.finishedAt = finishedAt

@@ -60,7 +60,7 @@ private struct SignInPrompt: View {
             Button("Sign in with Twitch", action: action)
         } label: {
             Text(title)
-            Text("Optional. Adds follows, channel points, Power-ups, hype trains, charity donations, goals, polls, predictions and badges. Streaming? Hide your browser first.")
+            Text("Optional. Adds follows, channel points, Power-ups, hype trains, charity donations, goals, polls, predictions, badges and viewers’ pictures. Streaming? Hide your browser first.")
         }
     }
 }

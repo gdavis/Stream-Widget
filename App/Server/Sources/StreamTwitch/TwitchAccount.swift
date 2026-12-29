@@ -106,6 +106,11 @@ public final class TwitchAccount {
         return try await authorized { try await $0.badges(for: user, accessToken: $1) }
     }
 
+    /// Where a viewer's profile picture is. Twitch only says so to a signed-in account.
+    public func picture(ofUser id: String) async throws -> URL? {
+        try await authorized { try await $0.picture(ofUser: id, accessToken: $1) }
+    }
+
     /// Makes a request with the current login, renewing it once if Twitch says it's no longer valid.
     func authorized<Value>(_ request: (TwitchAPI, _ accessToken: String) async throws -> Value) async throws -> Value {
         guard let used = login?.accessToken else { throw CancellationError() }

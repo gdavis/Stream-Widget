@@ -246,4 +246,15 @@ struct EventManagerTests {
         manager.hide([sub.id])
         #expect(announced == [sub.id, task.id])
     }
+
+    @Test func hidingEventsIsAnnounced() throws {
+        var hidden: [Set<StreamEvent.ID>] = []
+        manager.onHide = { hidden.append($0) }
+        manager.startSession()
+        let first = try manager.add("hello", source: .twitch, author: "nightowl", kind: .chat)
+        let second = try manager.add("hi", source: .twitch, author: "devclub", kind: .chat)
+        manager.hide([first.id])
+        manager.clearFeed(.community)
+        #expect(hidden == [[first.id], [second.id]])
+    }
 }

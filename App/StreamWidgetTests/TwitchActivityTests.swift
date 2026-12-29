@@ -26,9 +26,15 @@ struct TwitchNoticeTests {
         #expect(post.userID == "7")
     }
 
+    @Test func rewardsKeepTheirCostAndWhatTheViewerWrote() throws {
+        let post = try #require(try post(.reward, Self.viewer + #","id":"1","user_input":"jazz","reward":{"id":"r","title":"Pick a song","cost":100}"#))
+        #expect(post.details == EventDetails(amount: 100, reward: "Pick a song", words: "jazz"))
+    }
+
     @Test func donationsShowTheirAmount() throws {
         let post = try #require(try post(.charity, Self.viewer + #","id":"1","charity_name":"Example Fund","amount":{"value":1550,"decimal_places":2,"currency":"USD"}"#))
         #expect(post.message == "Ronni donated \(Decimal(15.5).formatted(.currency(code: "USD"))) to Example Fund")
+        #expect(post.details.amount == 15.5)
     }
 
     @Test(arguments: [

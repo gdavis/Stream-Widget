@@ -60,4 +60,11 @@ public struct ChatDetails: Codable, Equatable, Sendable {
         if position < scalars.count { fragments.append(.text(text(position..<scalars.count))) }
         return fragments
     }
+
+    /// A message without its emotes.
+    public func words(in message: String) -> String {
+        fragments(of: message).map { fragment in
+            if case .text(let text) = fragment { text } else { "" }
+        }.joined()
+    }
 }

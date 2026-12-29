@@ -20,6 +20,7 @@ final class Simulator {
         var kind = StreamEvent.Kind.milestone
         var work: StreamEvent.Work?
         var chat: ChatDetails?
+        var details = EventDetails()
         var result: Result?
         let message: String
 
@@ -52,8 +53,10 @@ final class Simulator {
             Self(choice: Choice(name: name, style: .chat), source: .twitch, author: author, kind: .chat, chat: details, message: message)
         }
 
-        static func twitch(_ name: String, _ kind: StreamEvent.Kind, from author: String? = nil, _ message: String) -> Self {
-            Self(choice: Choice(name: name, style: .twitch(kind)), source: .twitch, author: author, kind: kind, message: message)
+        static func twitch(
+            _ name: String, _ kind: StreamEvent.Kind, from author: String? = nil, details: EventDetails = EventDetails(), _ message: String
+        ) -> Self {
+            Self(choice: Choice(name: name, style: .twitch(kind)), source: .twitch, author: author, kind: kind, details: details, message: message)
         }
     }
 
@@ -82,7 +85,8 @@ final class Simulator {
         ),
         .chat(from: "pixelpilot", details: ChatDetails(color: "#1E90FF", role: .subscriber, badges: ["subscriber/0"]), "hey, just got here! what are we building?"),
         .chat(from: "bytewave", "that layout looks so clean"),
-        .twitch("Cheer", .cheer, from: "pixelpilot", "pixelpilot cheered 100 bits “keep it up!”"),
+        .twitch("Cheer", .cheer, from: "pixelpilot", details: .init(amount: 100, words: "keep it up!"), "pixelpilot cheered 100 bits “keep it up!”"),
+        .twitch("Cheer that chooses a voice", .cheer, from: "devclub", details: .init(amount: 1000, words: "voiceRussell Hey, this message is in Russell's voice!"), "devclub cheered 1000 bits “voiceRussell Hey, this message is in Russell's voice!”"),
         .chat(from: "mossy_dev", "is this SwiftUI or AppKit? I tried something similar last year and gave up on the window handling"),
         .chat("Highlighted message", from: "mossy_dev", details: ChatDetails(isHighlighted: true), "can you show how the window handling works?"),
         .chat(from: "devclub", details: ChatDetails(color: "#0000FF", emotes: [.init(id: "425618", start: 0, end: 2)]), "LUL"),
@@ -90,23 +94,23 @@ final class Simulator {
         .chat("Wall of text", from: "mossy_dev", "so I tried the same thing on my own project last week and the list kept redrawing every single row whenever a new message came in. it took me way too long to work out why: the whole stack was laid out again on every frame, even the rows you couldn't see. moving to a collection view fixed most of it, but then the scroll position jumped around whenever something new arrived. did you run into that too, and how did you keep it in place? also, will you share the code when it's done? I'd love to read"),
         .twitch("Follow", .follow, from: "nightowl", "nightowl is now following!"),
         .twitch("Several follows", .follow, from: "mossy_dev", "mossy_dev and 4 others are now following!"),
-        .twitch("Raid", .raid, from: "devclub", "devclub has raided with 42 viewers!"),
+        .twitch("Raid", .raid, from: "devclub", details: .init(amount: 42), "devclub has raided with 42 viewers!"),
         .chat(from: "nightowl", details: ChatDetails(color: "#FF69B4", role: .moderator, badges: ["moderator/1"]), "raid hype!!"),
         .chat(from: "bytewave", "tests passing on the first try, suspicious"),
         .twitch("Sub", .subscription, from: "nightowl", "nightowl subscribed with Prime."),
-        .twitch("Resub with a note", .subscription, from: "bytewave", "bytewave subscribed at Tier 1. They've subscribed for 6 months! “Great stream, keep it up!”"),
-        .twitch("Gifted sub", .giftedSubscription, from: "pixelpilot", "pixelpilot gifted a Tier 1 sub to mossy_dev!"),
-        .twitch("Several gifted subs", .giftedSubscription, from: "devclub", "devclub is gifting 5 Tier 1 Subs to the community! They've gifted a total of 20 in the channel!"),
-        .twitch("Gift bomb of 10", .giftedSubscription, from: "devclub", "devclub is gifting 10 Tier 1 Subs to the community! They've gifted a total of 30 in the channel!"),
-        .twitch("Gift bomb of 50", .giftedSubscription, from: "nightowl", "nightowl is gifting 50 Tier 1 Subs to the community! They've gifted a total of 50 in the channel!"),
-        .twitch("Gift bomb of 100", .giftedSubscription, from: "pixelpilot", "pixelpilot is gifting 100 Tier 1 Subs to the community! They've gifted a total of 120 in the channel!"),
+        .twitch("Resub with a note", .subscription, from: "bytewave", details: .init(amount: 6, words: "Great stream, keep it up!"), "bytewave subscribed at Tier 1. They've subscribed for 6 months! “Great stream, keep it up!”"),
+        .twitch("Gifted sub", .giftedSubscription, from: "pixelpilot", details: .init(amount: 1), "pixelpilot gifted a Tier 1 sub to mossy_dev!"),
+        .twitch("Several gifted subs", .giftedSubscription, from: "devclub", details: .init(amount: 5), "devclub is gifting 5 Tier 1 Subs to the community! They've gifted a total of 20 in the channel!"),
+        .twitch("Gift bomb of 10", .giftedSubscription, from: "devclub", details: .init(amount: 10), "devclub is gifting 10 Tier 1 Subs to the community! They've gifted a total of 30 in the channel!"),
+        .twitch("Gift bomb of 50", .giftedSubscription, from: "nightowl", details: .init(amount: 50), "nightowl is gifting 50 Tier 1 Subs to the community! They've gifted a total of 50 in the channel!"),
+        .twitch("Gift bomb of 100", .giftedSubscription, from: "pixelpilot", details: .init(amount: 100), "pixelpilot is gifting 100 Tier 1 Subs to the community! They've gifted a total of 120 in the channel!"),
         .twitch("Hype train start", .hypeTrain, "A hype train has started!"),
-        .twitch("Channel point reward", .reward, from: "nightowl", "nightowl redeemed Pick the next song"),
-        .twitch("Power-up", .powerUp, from: "devclub", "devclub used On-Screen Celebration for 50 bits"),
+        .twitch("Channel point reward", .reward, from: "nightowl", details: .init(amount: 500, reward: "Pick the next song", words: "something with a lot of synths"), "nightowl redeemed Pick the next song"),
+        .twitch("Power-up", .powerUp, from: "devclub", details: .init(amount: 50), "devclub used On-Screen Celebration for 50 bits"),
         .twitch("Hype train end", .hypeTrain, "The hype train reached level 3!"),
         .twitch("Poll result", .poll, "Poll “Tabs or spaces?”: Tabs won with 12 votes"),
         .twitch("Prediction result", .prediction, "Prediction “Will the tests pass?”: Yes won"),
-        .twitch("Charity donation", .charity, from: "mossy_dev", "mossy_dev donated $5.00 to the local food bank"),
+        .twitch("Charity donation", .charity, from: "mossy_dev", details: .init(amount: 5), "mossy_dev donated $5.00 to the local food bank"),
         .twitch("Goal reached", .goal, "Goal reached: 100 followers")
     ]
 
@@ -170,7 +174,7 @@ final class Simulator {
         queue.append(sample)
         let event = try? events.add(
             sample.message, source: sample.source, author: sample.author, project: sample.project, kind: sample.kind, work: sample.work, chat: sample.chat,
-            status: sample.result == nil ? nil : .active
+            details: sample.details, status: sample.result == nil ? nil : .active
         )
         guard let event, let result = sample.result else { return }
         Task { [weak self, events] in

@@ -49,7 +49,11 @@ public final class TwitchPublisher {
         guard seen.insert(post.id).inserted else { return }
         if let batch = post.giftBatch, !giftBatches.insert(batch).inserted { return }
         if post.kind == .follow, joinFollows() { return }
-        guard let event = try? events.add(post.message, source: .twitch, author: post.author, kind: post.kind, chat: post.chat) else { return }
+        var details = post.details
+        details.userID = post.userID
+        guard let event = try? events.add(
+            post.message, source: .twitch, author: post.author, kind: post.kind, chat: post.chat, details: details
+        ) else { return }
         published[post.id] = Published(userID: post.userID, eventID: event.id)
         if post.kind == .follow, let follower = post.author { follows = FollowGroup(event: event, firstFollower: follower) }
     }

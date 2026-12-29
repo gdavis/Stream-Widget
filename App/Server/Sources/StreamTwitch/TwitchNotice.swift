@@ -18,8 +18,8 @@ extension TwitchEvent.Post {
             let message: Payload<Event> = try TwitchAPI.decode(data)
             return message.payload.event
         }
-        func post(_ id: String, _ kind: StreamEvent.Kind, _ message: String, from viewer: Viewer? = nil) -> Self {
-            Self(id: id, userID: viewer?.userId, author: viewer?.userName, kind: kind, message: message)
+        func post(_ id: String, _ kind: StreamEvent.Kind, _ message: String, from viewer: Viewer? = nil, details: EventDetails = EventDetails()) -> Self {
+            Self(id: id, userID: viewer?.userId, author: viewer?.userName, kind: kind, message: message, details: details)
         }
 
         switch topic {
@@ -28,19 +28,23 @@ extension TwitchEvent.Post {
             self = post("follow-\(viewer.userId)", .follow, "\(viewer.userName) is now following!", from: viewer)
         case .reward:
             let viewer = try read(Viewer.self), redemption = try read(Redemption.self)
-            self = post(redemption.id, .reward, "\(viewer.userName) redeemed \(redemption.reward.title)", from: viewer)
+            self = post(redemption.id, .reward, "\(viewer.userName) redeemed \(redemption.reward.title)", from: viewer, details: EventDetails(
+                amount: Decimal(redemption.reward.cost), reward: redemption.reward.title, words: redemption.userInput
+            ))
         case .automaticReward:
             // highlighted messages are already marked in chat
             let redemption = try read(AutomaticRedemption.self)
             guard redemption.reward.type != "send_highlighted_message" else { return nil }
             let viewer = try read(Viewer.self)
-            self = post(redemption.id, .reward, "\(viewer.userName) \(redemption.summary)", from: viewer)
+            self = post(redemption.id, .reward, "\(viewer.userName) \(redemption.summary)", from: viewer, details: EventDetails(
+                amount: redemption.reward.channelPoints.map { Decimal($0) }
+            ))
         case .bits:
             // cheers already arrive with their message in chat
             let use = try read(BitsUse.self)
             guard use.type != "cheer" else { return nil }
             let viewer = try read(Viewer.self)
-            self = post(messageID, .powerUp, "\(viewer.userName) used \(use.name) for \(use.bits) bits", from: viewer)
+            self = post(messageID, .powerUp, "\(viewer.userName) used \(use.name) for \(use.bits) bits", from: viewer, details: EventDetails(amount: Decimal(use.bits)))
         case .hypeTrainStart:
             self = post("start-\(try read(HypeTrain.self).id)", .hypeTrain, "A hype train has started!")
         case .hypeTrainEnd:
@@ -48,7 +52,7 @@ extension TwitchEvent.Post {
             self = post("end-\(train.id)", .hypeTrain, "The hype train reached level \(train.level)!")
         case .charity:
             let viewer = try read(Viewer.self), donation = try read(Donation.self)
-            self = post(donation.id, .charity, "\(viewer.userName) donated \(donation.amount.formatted) to \(donation.charityName)", from: viewer)
+            self = post(donation.id, .charity, "\(viewer.userName) donated \(donation.amount.formatted) to \(donation.charityName)", from: viewer, details: EventDetails(amount: donation.amount.total))
         case .goal:
             let goal = try read(Goal.self)
             guard goal.isAchieved else { return nil }
@@ -66,13 +70,23 @@ extension TwitchEvent.Post {
 }
 
 private struct Redemption: Decodable {
-    struct Reward: Decodable { let title: String }
+    struct Reward: Decodable {
+        let title: String
+        let cost: Int
+    }
+
     let id: String
     let reward: Reward
+    /// Never shown in the widget, because the viewer wrote it for the streamer.
+    let userInput: String?
 }
 
 private struct AutomaticRedemption: Decodable {
-    struct Reward: Decodable { let type: String }
+    struct Reward: Decodable {
+        let type: String
+        let channelPoints: Int?
+    }
+
     let id: String
     let reward: Reward
 
@@ -110,9 +124,8 @@ private struct Donation: Decodable {
         let decimalPlaces: Int
         let currency: String
 
-        var formatted: String {
-            (Decimal(value) / pow(10, decimalPlaces)).formatted(.currency(code: currency))
-        }
+        var total: Decimal { Decimal(value) / pow(10, decimalPlaces) }
+        var formatted: String { total.formatted(.currency(code: currency)) }
     }
 
     let id: String

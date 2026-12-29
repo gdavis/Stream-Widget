@@ -83,6 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainWindow.bringToFront()
         runtime.notifier.prepare()
         runtime.twitch.start()
+        runtime.speech.start()
     }
 
     /// Responds to a click on the Dock icon. The widget counts as a visible window, so macOS wouldn't open the main one by itself.

@@ -34,6 +34,8 @@ public final class EventManager {
     static let feedLimit = 200
     /// Called once for every event that's added, and never for later changes to it.
     @ObservationIgnored public var onAdd: (@MainActor (StreamEvent) -> Void)?
+    /// Called with the events that were taken off the feed, by the streamer or because a service removed them.
+    @ObservationIgnored public var onHide: (@MainActor (Set<StreamEvent.ID>) -> Void)?
     @ObservationIgnored private let store: (any EventStore)?
     /// Events whose text the streamer changed, which keeps it as it is.
     @ObservationIgnored private var edited: Set<StreamEvent.ID> = []
@@ -109,12 +111,13 @@ public final class EventManager {
         kind: StreamEvent.Kind = .milestone,
         work: StreamEvent.Work? = nil,
         chat: ChatDetails? = nil,
+        details: EventDetails = EventDetails(),
         status: StreamEvent.Status? = nil
     ) throws -> StreamEvent {
         guard let session else { throw EventError.noSession }
         let event = StreamEvent(
             sessionID: session.id, source: source, author: author, project: project, kind: kind, work: work, chat: chat,
-            message: message, status: status
+            details: details, message: message, status: status
         )
         events.append(event)
         persist { try $0.save([event]) }
@@ -164,7 +167,10 @@ public final class EventManager {
 
     /// Takes events off the feed. They stay in the session, marked as hidden.
     public func hide(_ ids: Set<StreamEvent.ID>) {
-        change { ids.contains($0.id) && !$0.isHidden } to: { $0.isHidden = true }
+        let visible = Set(events.filter { ids.contains($0.id) && !$0.isHidden }.map(\.id))
+        guard !visible.isEmpty else { return }
+        change { visible.contains($0.id) } to: { $0.isHidden = true }
+        onHide?(visible)
     }
 
     private func change(where matches: (StreamEvent) -> Bool, to edit: (inout StreamEvent) -> Void) {

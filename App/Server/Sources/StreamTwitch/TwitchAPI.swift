@@ -43,6 +43,8 @@ public struct TwitchAPI: Sendable {
         let versions: [Version]
     }
 
+    private struct Profile: Decodable { let profileImageUrl: URL }
+
     private struct Subscription: Encodable {
         struct Transport: Encodable {
             let method = "websocket"
@@ -121,6 +123,13 @@ public struct TwitchAPI: Sendable {
         let own: List<Badge> = try await Self.decode(perform(authorized(channel, accessToken)))
         let pictures = (shared.data + own.data).flatMap { set in set.versions.map { ("\(set.setId)/\($0.id)", $0.picture) } }
         return Dictionary(pictures) { _, own in own }
+    }
+
+    /// Where a viewer's profile picture is, or nothing if their account is gone.
+    func picture(ofUser id: String, accessToken: String) async throws -> URL? {
+        let url = Self.data.appending(path: "users").appending(queryItems: [URLQueryItem(name: "id", value: id)])
+        let profiles: List<Profile> = try await Self.decode(perform(authorized(url, accessToken)))
+        return profiles.data.first?.profileImageUrl
     }
 
     static func decode<Value: Decodable>(_ data: Data) throws -> Value {

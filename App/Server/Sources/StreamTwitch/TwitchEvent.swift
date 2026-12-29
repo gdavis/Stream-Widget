@@ -1,3 +1,4 @@
+import Foundation
 import StreamEvents
 
 public enum TwitchEvent: Equatable, Sendable {
@@ -14,6 +15,7 @@ public enum TwitchEvent: Equatable, Sendable {
         public var chat: ChatDetails?
         /// Shared by a batch of gifted subs and the separate notice Twitch sends for each gift in it.
         public var giftBatch: String?
+        public var details = EventDetails()
     }
 
     public enum Removal: Equatable, Sendable {
@@ -60,6 +62,8 @@ extension TwitchEvent.Post {
                 return
             }
             kind = .cheer
+            details.amount = Decimal(bits)
+            details.words = Self.withoutCheers(Self.withoutEmotes(text, tags), totaling: bits)
             self.message = Self.joined("\(author) cheered \(bits) \(bits == 1 ? "bit" : "bits")", Self.withoutCheers(text, totaling: bits))
             return
         }
@@ -67,6 +71,8 @@ extension TwitchEvent.Post {
         guard let kind = tags["msg-id"].flatMap(StreamEvent.Kind.init(notice:)), let summary = Self.raid(tags) ?? tags["system-msg"] else { return nil }
         self.kind = kind
         self.message = Self.joined(summary, text)
+        details.amount = Self.amount(tags)
+        details.words = Self.withoutEmotes(text, tags)
         if kind == .giftedSubscription { giftBatch = tags["msg-param-community-gift-id"] }
     }
 
@@ -74,6 +80,20 @@ extension TwitchEvent.Post {
     private static func raid(_ tags: [String: String]) -> String? {
         guard tags["msg-id"] == "raid", let raider = tags["msg-param-displayName"], let viewers = tags["msg-param-viewerCount"] else { return nil }
         return "\(raider) has raided with \(viewers) \(viewers == "1" ? "viewer" : "viewers")!"
+    }
+
+    private static func amount(_ tags: [String: String]) -> Decimal? {
+        switch tags["msg-id"] {
+        case "resub": tags["msg-param-cumulative-months"].flatMap { Decimal(string: $0) }
+        case "submysterygift": tags["msg-param-mass-gift-count"].flatMap { Decimal(string: $0) }
+        case "subgift": 1
+        case "raid": tags["msg-param-viewerCount"].flatMap { Decimal(string: $0) }
+        default: nil
+        }
+    }
+
+    private static func withoutEmotes(_ text: String, _ tags: [String: String]) -> String {
+        ChatDetails(tags: tags).words(in: text)
     }
 
     /// Messages sent with `/me` arrive wrapped in a marker.
