@@ -1,3 +1,4 @@
+import StreamEvents
 import SwiftUI
 
 enum AppSection: CaseIterable, Identifiable {
@@ -70,10 +71,35 @@ struct MainWindow: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                BreakMenu(events: runtime.events)
+            }
+            ToolbarItem(placement: .primaryAction) {
                 WidgetToggle(widget: runtime.widget)
             }
         }
         .onDisappear { section = .dashboard }
+    }
+}
+
+private struct BreakMenu: View {
+    private static let durations = [5, 10, 15, 20, 30]
+    let events: EventManager
+
+    var body: some View {
+        Menu {
+            ForEach(Self.durations, id: \.self) { minutes in
+                Button("\(minutes) Minutes") { startBreak(minutes: minutes) }
+            }
+        } label: {
+            Label("Break", systemImage: "cup.and.saucer")
+        }
+        .disabled(events.session == nil)
+        .help(events.session == nil ? "Start a session to post a break message" : "Post a break message to the widget’s Project pane")
+    }
+
+    private func startBreak(minutes: Int) {
+        let end = Date.now.addingTimeInterval(TimeInterval(minutes * 60))
+        _ = try? events.add("Taking a \(minutes)-minute break, back at \(end.formatted(date: .omitted, time: .shortened))", source: .manual)
     }
 }
 
