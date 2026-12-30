@@ -19,10 +19,10 @@ struct VoiceCommandSection: View {
                 }
             }
             .onChange(of: pattern) { if problem == nil { speech.voicePattern = pattern } }
-            if !speech.hail.voices.isEmpty {
+            if !speech.howl.voices.isEmpty {
                 DisclosureGroup("What viewers can write") {
                     let command = speech.voiceCommand
-                    ForEach(speech.hail.voices) { voice in
+                    ForEach(speech.howl.voices) { voice in
                         LabeledContent(voice.name) {
                             Text(command.example(for: voice)).textSelection(.enabled)
                         }
@@ -37,7 +37,7 @@ struct VoiceCommandSection: View {
                         .accessibilityLabel("Remove \(nickname.name)")
                 } label: {
                     Text(nickname.name)
-                    Text(speech.hail.voiceName(for: nickname.voice))
+                    Text(speech.howl.voiceName(for: nickname.voice))
                 }
             }
             Button("Add Nickname…", systemImage: "plus") { draft = VoiceNickname(name: "", voice: "") }
@@ -48,14 +48,14 @@ struct VoiceCommandSection: View {
             )
         }
         .onAppear { pattern = speech.voicePattern }
-        .sheet(item: $draft) { VoiceNicknameEditor(nickname: $0, others: speech.nicknames, voices: speech.hail.voices, save: speech.save) }
+        .sheet(item: $draft) { VoiceNicknameEditor(nickname: $0, others: speech.nicknames, voices: speech.howl.voices, save: speech.save) }
     }
 }
 
 private struct VoiceNicknameEditor: View {
     @State var nickname: VoiceNickname
     let others: [VoiceNickname]
-    let voices: [HailVoice]
+    let voices: [HowlVoice]
     let save: (VoiceNickname) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -69,7 +69,7 @@ private struct VoiceNicknameEditor: View {
                     Text("Nickname")
                     Text("Capitals don’t matter.")
                 }
-                HailVoicePicker(
+                HowlVoicePicker(
                     voice: Binding { nickname.voice.isEmpty ? nil : nickname.voice } set: { nickname.voice = $0 ?? "" },
                     voices: voices,
                     placeholder: "Choose a voice"
@@ -98,13 +98,13 @@ private struct VoiceNicknameEditor: View {
     }
 }
 
-struct HailVoicePicker: View {
+struct HowlVoicePicker: View {
     @Binding var voice: String?
-    let voices: [HailVoice]
+    let voices: [HowlVoice]
     /// What it says when no voice is chosen.
     let placeholder: String
 
-    private var groups: [(name: String, voices: [HailVoice])] {
+    private var groups: [(name: String, voices: [HowlVoice])] {
         Dictionary(grouping: voices, by: \.group).map { ($0.key, $0.value) }.sorted { $0.name < $1.name }
     }
 
@@ -121,14 +121,14 @@ struct HailVoicePicker: View {
             }
         }
         if voices.isEmpty {
-            Text("Connect to Hail to choose from its voices.")
+            Text("Connect to Howl to choose from its voices.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
     }
 }
 
-extension HailConnection {
+extension HowlConnection {
     func voiceName(for id: String) -> String { voices.first { $0.id == id }?.name ?? id }
 }
 

@@ -1,9 +1,9 @@
 import Foundation
 import StreamEvents
 
-/// What Hail says and shows for an event.
+/// What Howl says and shows for an event.
 public struct SpokenMessage: Equatable, Sendable {
-    // the most that Hail accepts
+    // the most that Howl accepts
     private static let senderLimit = 60
     private static let reasonLimit = 80
     private static let textLimit = 500
@@ -99,7 +99,7 @@ private extension String {
         return text.replacing(/([^\d\s])\1{3,}/) { String(repeating: String($0.output.1), count: 3) }
     }
 
-    /// Cuts text off after a whole word if it can. Hail counts Unicode scalars.
+    /// Cuts text off after a whole word if it can. Howl counts Unicode scalars.
     func clipped(to limit: Int) -> String {
         guard unicodeScalars.count > limit else { return self }
         var start = ""

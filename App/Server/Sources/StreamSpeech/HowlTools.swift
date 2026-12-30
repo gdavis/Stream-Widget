@@ -1,30 +1,30 @@
 import Foundation
 import MCP
 
-public struct HailVoice: Decodable, Hashable, Identifiable, Sendable {
+public struct HowlVoice: Decodable, Hashable, Identifiable, Sendable {
     public let id: String
     public let name: String
     /// Such as the accent.
     public let group: String
 }
 
-/// Hail couldn't do what it was asked, in its own words.
-public struct HailError: LocalizedError, Equatable {
+/// Howl couldn't do what it was asked, in its own words.
+public struct HowlError: LocalizedError, Equatable {
     public let errorDescription: String?
 }
 
-/// The tools that Hail gives an app that sends viewers' messages.
-struct HailTools: Sendable {
-    private struct VoiceList: Decodable { let voices: [HailVoice] }
+/// The tools that Howl gives an app that sends viewers' messages.
+struct HowlTools: Sendable {
+    private struct VoiceList: Decodable { let voices: [HowlVoice] }
 
     let client: Client
 
-    /// Whether this version of Hail reads viewers' messages. An older one only has its tools for agents.
+    /// Whether this version of Howl reads viewers' messages. An older one only has its tools for agents.
     func areAvailable() async throws -> Bool {
         try await client.listTools().tools.contains { $0.name == "play_message" }
     }
 
-    func voices() async throws -> [HailVoice] {
+    func voices() async throws -> [HowlVoice] {
         let result = try await call("list_voices", [:])
         return try JSONDecoder().decode(VoiceList.self, from: JSONEncoder().encode(result.structuredContent)).voices
     }
@@ -46,7 +46,7 @@ struct HailTools: Sendable {
         let result = try await client.callTool(name: tool, arguments: arguments)
         guard !result.isError else {
             let explanation = result.content.compactMap { if case .text(let text, _, _) = $0 { text } else { nil } }.joined(separator: " ")
-            throw HailError(errorDescription: explanation)
+            throw HowlError(errorDescription: explanation)
         }
         return result
     }

@@ -1,7 +1,7 @@
 import StreamSpeech
 import SwiftUI
 
-/// What Hail reads aloud from Twitch.
+/// What Howl reads aloud from Twitch.
 struct SpeechPage: View {
     @Bindable var speech: SpeechModel
     let twitch: TwitchModel
@@ -11,19 +11,19 @@ struct SpeechPage: View {
         Form {
             Section {
                 Toggle(isOn: $speech.isOn) {
-                    Text("Read messages aloud with Hail")
-                    Text("Hail says each message and shows it on a card, along with your agents’ cards.")
+                    Text("Read messages aloud with Howl")
+                    Text("Howl says each message and shows it on a card, along with your agents’ cards.")
                 }
                 if speech.isOn {
-                    HailStatusRow(hail: speech.hail)
+                    HowlStatusRow(howl: speech.howl)
                 }
             }
             Section {
                 ForEach(speech.rules) { rule in
                     SpeechRuleRow(
                         rule: rule,
-                        voice: speech.hail.voiceSummary(for: rule),
-                        canTest: speech.hail.status == .connected,
+                        voice: speech.howl.voiceSummary(for: rule),
+                        canTest: speech.howl.status == .connected,
                         setOn: { isOn in
                             var changed = rule
                             changed.isOn = isOn
@@ -45,30 +45,30 @@ struct SpeechPage: View {
             VoiceCommandSection(speech: speech)
         }
         .formStyle(.grouped)
-        .sheet(item: $draft) { SpeechRuleEditor(rule: $0, voices: speech.hail.voices, save: speech.save) }
+        .sheet(item: $draft) { SpeechRuleEditor(rule: $0, voices: speech.howl.voices, save: speech.save) }
     }
 }
 
-private struct HailStatusRow: View {
-    let hail: HailConnection
+private struct HowlStatusRow: View {
+    let howl: HowlConnection
 
     private var summary: (text: String, detail: String?, color: Color) {
-        switch hail.status {
+        switch howl.status {
         case .off: ("Off", nil, .secondary)
-        case .notRunning: ("Hail isn’t open", "Open Hail and it connects by itself.", .orange)
-        case .connecting: ("Connecting to Hail…", nil, .orange)
-        case .waitingForApproval: ("Waiting for Hail…", "If Hail asks about Stream Widget, choose Always Allow.", .orange)
-        case .connected where hail.voices.isEmpty: ("Connected to Hail", "Hail is getting its voices ready.", .orange)
-        case .connected: ("Connected to Hail", nil, .green)
-        case .refused: ("Hail didn’t allow Stream Widget", "Try again, then choose Always Allow in Hail.", .red)
-        case .outdated: ("Hail needs an update", "This version can’t read messages from other apps.", .red)
+        case .notRunning: ("Howl isn’t open", "Open Howl and it connects by itself.", .orange)
+        case .connecting: ("Connecting to Howl…", nil, .orange)
+        case .waitingForApproval: ("Waiting for Howl…", "If Howl asks about Stream Widget, choose Always Allow.", .orange)
+        case .connected where howl.voices.isEmpty: ("Connected to Howl", "Howl is getting its voices ready.", .orange)
+        case .connected: ("Connected to Howl", nil, .green)
+        case .refused: ("Howl didn’t allow Stream Widget", "Try again, then choose Always Allow in Howl.", .red)
+        case .outdated: ("Howl needs an update", "This version can’t read messages from other apps.", .red)
         }
     }
 
     var body: some View {
         LabeledContent {
-            if hail.status == .refused {
-                Button("Try Again") { hail.start() }
+            if howl.status == .refused {
+                Button("Try Again") { howl.start() }
             }
         } label: {
             HStack(spacing: 8) {
@@ -77,7 +77,7 @@ private struct HailStatusRow: View {
             }
             if let detail = summary.detail { Text(detail) }
         }
-        if let message = hail.errorMessage {
+        if let message = howl.errorMessage {
             Text(message).foregroundStyle(.red)
         }
     }
@@ -97,7 +97,7 @@ private struct SpeechRuleRow: View {
         LabeledContent {
             Button("Test", systemImage: "play.fill", action: test)
                 .disabled(!canTest)
-                .help(canTest ? "Hear a sample in Hail" : "Connect to Hail to hear a sample")
+                .help(canTest ? "Hear a sample in Howl" : "Connect to Howl to hear a sample")
                 .accessibilityLabel("Test \(title)")
             Button("Edit…", action: edit)
                 .accessibilityLabel("Edit \(title)")
@@ -159,9 +159,9 @@ private struct SpeechPictureSection: View {
     }
 }
 
-private extension HailConnection {
+private extension HowlConnection {
     func voiceSummary(for rule: SpeechRule) -> String {
-        let voice = rule.voice.map(voiceName) ?? "Hail’s default voice"
+        let voice = rule.voice.map(voiceName) ?? "Howl’s default voice"
         return rule.trigger.canHaveMessage && rule.viewersChooseVoice ? "\(voice), or the viewer’s choice" : voice
     }
 }

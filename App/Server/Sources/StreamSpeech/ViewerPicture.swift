@@ -3,9 +3,9 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Shrinks a picture to a JPEG that fits in a message to Hail.
+/// Shrinks a picture to a JPEG that fits in a message to Howl.
 public enum ViewerPicture {
-    /// The most that Hail accepts.
+    /// The most that Howl accepts.
     static let byteLimit = 45_000
     private static let side = 256
 

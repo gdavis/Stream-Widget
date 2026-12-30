@@ -4,7 +4,7 @@ import StreamEvents
 import StreamSpeech
 import StreamTwitch
 
-/// Has Hail read the Twitch activity that the streamer chose.
+/// Has Howl read the Twitch activity that the streamer chose.
 @MainActor
 @Observable
 final class SpeechModel {
@@ -26,7 +26,7 @@ final class SpeechModel {
     var isOn = UserDefaults.standard.bool(forKey: isOnKey) {
         didSet {
             UserDefaults.standard.set(isOn, forKey: Self.isOnKey)
-            if isOn { hail.start() } else { turnOff() }
+            if isOn { howl.start() } else { turnOff() }
         }
     }
     var showsPictures = UserDefaults.standard.object(forKey: showsPicturesKey) as? Bool ?? true {
@@ -42,24 +42,24 @@ final class SpeechModel {
     private(set) var nicknames = savedNicknames() {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(nicknames), forKey: Self.nicknamesKey) }
     }
-    var voiceCommand: VoiceCommand { VoiceCommand(pattern: voicePattern, nicknames: nicknames, voices: hail.voices) }
+    var voiceCommand: VoiceCommand { VoiceCommand(pattern: voicePattern, nicknames: nicknames, voices: howl.voices) }
     /// Shown when there's no picture of the viewer.
     private(set) var standInPicture = UserDefaults.standard.data(forKey: pictureKey) {
         didSet { UserDefaults.standard.set(standInPicture, forKey: Self.pictureKey) }
     }
-    let hail = HailConnection()
+    let howl = HowlConnection()
     @ObservationIgnored private let account: TwitchAccount
     @ObservationIgnored private let outbox: SpeechOutbox
     @ObservationIgnored private let pictures = NSCache<NSString, NSData>()
 
     init(account: TwitchAccount) {
         self.account = account
-        outbox = SpeechOutbox(delay: .seconds(Self.moderationTime)) { [hail] in await hail.cancel($0) }
+        outbox = SpeechOutbox(delay: .seconds(Self.moderationTime)) { [howl] in await howl.cancel($0) }
         pictures.countLimit = 200
     }
 
     func start() {
-        if isOn { hail.start() }
+        if isOn { howl.start() }
     }
 
     /// Adds a rule, or replaces the one with the same ID.
@@ -99,7 +99,7 @@ final class SpeechModel {
 
     /// Reads an event aloud if there's a rule for it.
     func handle(_ event: StreamEvent) {
-        guard isOn, hail.status == .connected else { return }
+        guard isOn, howl.status == .connected else { return }
         let command = voiceCommand
         guard let rule = rules.best(for: event, leavingOut: command) else { return }
         let message = SpokenMessage(event, for: rule.trigger, leavingOut: command)
@@ -109,17 +109,17 @@ final class SpeechModel {
         outbox.add(event.id) { [weak self] in
             guard let self else { return }
             let picture = viewer.flatMap(picture) ?? standInPicture
-            await hail.play(message, id: event.id, voice: voice, picture: picture)
+            await howl.play(message, id: event.id, voice: voice, picture: picture)
         }
     }
 
     /// Plays a made-up message for a rule right away.
     func test(_ rule: SpeechRule) {
         let event = StreamEvent.sample(for: rule)
-        Task { await hail.play(SpokenMessage(event, for: rule.trigger), id: event.id, voice: rule.voice, picture: standInPicture) }
+        Task { await howl.play(SpokenMessage(event, for: rule.trigger), id: event.id, voice: rule.voice, picture: standInPicture) }
     }
 
-    /// Keeps events that were removed from being heard, even if Hail has started reading them.
+    /// Keeps events that were removed from being heard, even if Howl has started reading them.
     func withdraw(_ ids: Set<StreamEvent.ID>) {
         Task { await outbox.withdraw(ids) }
     }
@@ -131,7 +131,7 @@ final class SpeechModel {
     private func turnOff() {
         Task {
             await outbox.withdrawAll()
-            if !isOn { hail.stop() }
+            if !isOn { howl.stop() }
         }
     }
 

@@ -1,13 +1,13 @@
 import Foundation
 
-/// Holds each message for a moment before it goes to Hail, so that one that's removed in the meantime is never heard.
+/// Holds each message for a moment before it goes to Howl, so that one that's removed in the meantime is never heard.
 @MainActor
 public final class SpeechOutbox {
     private enum Stage {
         case waiting, sending, sent, withdrawn
     }
 
-    /// More than Hail keeps waiting, and as many as it cancels at once.
+    /// More than Howl keeps waiting, and as many as it cancels at once.
     private static let sentLimit = 100
 
     private let delay: Duration
@@ -21,7 +21,7 @@ public final class SpeechOutbox {
         self.cancel = cancel
     }
 
-    /// - Parameter send: Called after the delay, unless the message was withdrawn. Returns once Hail has the message.
+    /// - Parameter send: Called after the delay, unless the message was withdrawn. Returns once Howl has the message.
     public func add(_ id: UUID, send: @escaping @MainActor () async -> Void) {
         stages[id] = .waiting
         Task {
@@ -32,7 +32,7 @@ public final class SpeechOutbox {
             }
             stages[id] = .sending
             await send()
-            // canceling any sooner could reach Hail before the message does
+            // canceling any sooner could reach Howl before the message does
             if stages[id] == .withdrawn {
                 stages[id] = nil
                 await cancel([id])
@@ -44,7 +44,7 @@ public final class SpeechOutbox {
         }
     }
 
-    /// Keeps messages from being heard, even if Hail has started reading them.
+    /// Keeps messages from being heard, even if Howl has started reading them.
     public func withdraw(_ ids: some Sequence<UUID>) async {
         var sent: [UUID] = []
         for id in ids {

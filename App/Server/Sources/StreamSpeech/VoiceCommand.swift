@@ -1,6 +1,6 @@
 import Foundation
 
-/// A short name that the streamer gave one of Hail's voices.
+/// A short name that the streamer gave one of Howl's voices.
 public struct VoiceNickname: Codable, Hashable, Identifiable, Sendable {
     public var id = UUID()
     public var name: String
@@ -35,7 +35,7 @@ public struct VoiceCommand: Sendable {
     /// The best name to show for each voice.
     private let names: [String: String]
 
-    public init(pattern: String = standardPattern, nicknames: [VoiceNickname] = [], voices: [HailVoice] = []) {
+    public init(pattern: String = standardPattern, nicknames: [VoiceNickname] = [], voices: [HowlVoice] = []) {
         let parts = pattern.components(separatedBy: Self.placeholder)
         prefix = parts.first ?? ""
         suffix = parts.dropFirst().first ?? ""
@@ -67,7 +67,7 @@ public struct VoiceCommand: Sendable {
     }
 
     /// What a viewer can write for a voice, such as "voiceCaptain".
-    public func example(for voice: HailVoice) -> String {
+    public func example(for voice: HowlVoice) -> String {
         prefix + (names[voice.id] ?? voice.words.joined()) + suffix
     }
 
@@ -109,7 +109,7 @@ extension [VoiceNickname] {
     }
 }
 
-private extension HailVoice {
+private extension HowlVoice {
     var words: [String] { name.split { !$0.isLetter && !$0.isNumber }.map(String.init) }
 
     /// Every run of words in the name, such as "snowqueen" for "The Snow Queen".

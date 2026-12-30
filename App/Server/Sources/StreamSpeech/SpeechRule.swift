@@ -65,7 +65,7 @@ public struct SpeechRule: Codable, Hashable, Identifiable, Sendable {
     public var reward = ""
     /// Whether to skip activity that the viewer added no message to.
     public var needsMessage = false
-    /// The ID of one of Hail's voices, or nothing for the one chosen in Hail.
+    /// The ID of one of Howl's voices, or nothing for the one chosen in Howl.
     public var voice: String?
     /// Whether a voice command in the message replaces the rule's own voice.
     public var viewersChooseVoice: Bool
@@ -105,7 +105,7 @@ public struct SpeechRule: Codable, Hashable, Identifiable, Sendable {
         SpeechRule(trigger: .resub, needsMessage: true)
     ]
 
-    /// The voice to read an event in, or nothing for the one chosen in Hail.
+    /// The voice to read an event in, or nothing for the one chosen in Howl.
     public func voice(for event: StreamEvent, using command: VoiceCommand) -> String? {
         guard viewersChooseVoice, let written = event.writtenWords else { return voice }
         return command.applied(to: written).voice ?? voice

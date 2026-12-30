@@ -121,7 +121,7 @@ struct SpokenMessageTests {
         #expect(event(.chat, written).spokenWords(leavingOut: VoiceCommand()) == nil)
     }
 
-    @Test func everythingFitsWhatHailAccepts() {
+    @Test func everythingFitsWhatHowlAccepts() {
         let long = String(repeating: "wonderful ", count: 200)
         for author in ["mossy_dev", nil] {
             let message = SpokenMessage(event(.reward, from: author, "mossy_dev redeemed \(long)", words: long), for: .reward)
@@ -141,7 +141,7 @@ struct VoiceCommandTests {
         "Russell": "American", "Zoey": "American", "Elodie-Rose": "British", "Captain Silas Blackwater": "Characters", "The Snow Queen": "Characters",
         "Grub the Ogre": "Characters", "The Thing Under the Stairs": "Characters", "Morwenna of the Deep": "Characters"
     ]
-    private static let voices = names.map { HailVoice(id: $0.key, name: $0.key, group: $0.value) }
+    private static let voices = names.map { HowlVoice(id: $0.key, name: $0.key, group: $0.value) }
     private let command = VoiceCommand(voices: voices)
 
     @Test(arguments: [
@@ -171,7 +171,7 @@ struct VoiceCommandTests {
     }
 
     @Test func aWholeNameWinsOverAPartOfAnother() {
-        let voices = [HailVoice(id: "queen", name: "Queen", group: "a"), HailVoice(id: "snow", name: "The Snow Queen", group: "a")]
+        let voices = [HowlVoice(id: "queen", name: "Queen", group: "a"), HowlVoice(id: "snow", name: "The Snow Queen", group: "a")]
         let command = VoiceCommand(voices: voices)
         #expect(command.applied(to: "voiceQueen hi").voice == "queen")
         #expect(voices.map(command.example) == ["voiceQueen", "voiceSnow"])
@@ -184,7 +184,7 @@ struct VoiceCommandTests {
         #expect(command.applied(to: "voicecap ahoy").voice == "Captain Silas Blackwater")
         #expect(command.applied(to: "voiceCaptain ahoy").voice == "Captain Silas Blackwater")
         #expect(command.applied(to: "voiceZoey hi").voice == "Russell")
-        #expect(command.example(for: HailVoice(id: "Captain Silas Blackwater", name: "Captain Silas Blackwater", group: "")) == "voiceCap")
+        #expect(command.example(for: HowlVoice(id: "Captain Silas Blackwater", name: "Captain Silas Blackwater", group: "")) == "voiceCap")
     }
 
     @Test func everyExampleWorks() {
@@ -282,62 +282,62 @@ struct ViewerPictureTests {
 
 @MainActor
 struct SpeechOutboxTests {
-    private final class Hail {
+    private final class Howl {
         var log: [String] = []
     }
 
-    private let hail = Hail()
+    private let howl = Howl()
     private let id = UUID()
 
     private func outbox(delay: Duration = .milliseconds(50)) -> SpeechOutbox {
-        SpeechOutbox(delay: delay) { [hail] in hail.log.append("cancel \($0.count)") }
+        SpeechOutbox(delay: delay) { [howl] in howl.log.append("cancel \($0.count)") }
     }
 
     private func wait(for log: [String]) async throws {
-        for _ in 0..<200 where hail.log != log { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(hail.log == log)
+        for _ in 0..<200 where howl.log != log { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(howl.log == log)
     }
 
     @Test func aMessageIsSentAfterTheDelay() async throws {
         let outbox = outbox()
-        outbox.add(id) { [hail] in hail.log.append("send") }
-        #expect(hail.log.isEmpty)
+        outbox.add(id) { [howl] in howl.log.append("send") }
+        #expect(howl.log.isEmpty)
         try await wait(for: ["send"])
     }
 
     @Test func aMessageRemovedInTimeIsNeverSent() async throws {
         let outbox = outbox()
-        outbox.add(id) { [hail] in hail.log.append("send") }
+        outbox.add(id) { [howl] in howl.log.append("send") }
         await outbox.withdraw([id])
         try await Task.sleep(for: .milliseconds(200))
-        #expect(hail.log.isEmpty)
+        #expect(howl.log.isEmpty)
     }
 
     @Test func aMessageRemovedWhileItIsSentIsCancelledAfterward() async throws {
         let outbox = outbox(delay: .zero)
-        outbox.add(id) { [hail] in
-            hail.log.append("send")
+        outbox.add(id) { [howl] in
+            howl.log.append("send")
             try? await Task.sleep(for: .milliseconds(100))
-            hail.log.append("received")
+            howl.log.append("received")
         }
         try await wait(for: ["send"])
         await outbox.withdraw([id])
-        #expect(hail.log == ["send"])
+        #expect(howl.log == ["send"])
         try await wait(for: ["send", "received", "cancel 1"])
     }
 
     @Test func onlyTheLatestSentMessagesAreCancelled() async throws {
         let outbox = outbox(delay: .zero)
-        for _ in 0..<120 { outbox.add(UUID()) { [hail] in hail.log.append("send") } }
+        for _ in 0..<120 { outbox.add(UUID()) { [howl] in howl.log.append("send") } }
         try await wait(for: Array(repeating: "send", count: 120))
         await outbox.withdraw([UUID()])
-        #expect(hail.log.count == 120)
+        #expect(howl.log.count == 120)
         await outbox.withdrawAll()
-        #expect(hail.log.last == "cancel 100")
+        #expect(howl.log.last == "cancel 100")
     }
 }
 
-struct HailToolsTests {
+struct HowlToolsTests {
     private actor Inbox {
         private(set) var calls: [(tool: String, arguments: [String: Value])] = []
         func add(_ tool: String, _ arguments: [String: Value]) { calls.append((tool, arguments)) }
@@ -345,9 +345,9 @@ struct HailToolsTests {
 
     private let inbox = Inbox()
 
-    /// Answers like Hail, with the given tools.
-    private func connect(tools: [String] = ["play_message", "cancel_messages", "list_voices"], problem: String? = nil) async throws -> HailTools {
-        let server = Server(name: "hail", version: "1")
+    /// Answers like Howl, with the given tools.
+    private func connect(tools: [String] = ["play_message", "cancel_messages", "list_voices"], problem: String? = nil) async throws -> HowlTools {
+        let server = Server(name: "howl", version: "1")
         for name in tools {
             await server.addTool(Tool(name: name, description: name, inputSchema: ["type": "object"])) { [inbox] arguments, _ in
                 await inbox.add(name, arguments)
@@ -360,12 +360,12 @@ struct HailToolsTests {
         try await server.start(transport: serverSide)
         let client = Client(name: "test", version: "1")
         _ = try await client.connect(transport: clientSide)
-        return HailTools(client: client)
+        return HowlTools(client: client)
     }
 
     private let message = SpokenMessage(event(.cheer, amount: 5, words: "hi"), for: .cheer)
 
-    @Test func anOlderHailIsRecognized() async throws {
+    @Test func anOlderHowlIsRecognized() async throws {
         #expect(try await connect().areAvailable())
         #expect(try await !connect(tools: ["announce"]).areAvailable())
     }
@@ -397,9 +397,9 @@ struct HailToolsTests {
         #expect(await inbox.calls.first?.arguments == ["ids": .array(ids.map { .string($0.uuidString) })])
     }
 
-    @Test func whatHailSaysIsPassedOn() async throws {
+    @Test func whatHowlSaysIsPassedOn() async throws {
         let tools = try await connect(problem: "Too many messages are waiting.")
-        await #expect(throws: HailError(errorDescription: "Too many messages are waiting.")) {
+        await #expect(throws: HowlError(errorDescription: "Too many messages are waiting.")) {
             try await tools.play(message, id: UUID(), voice: nil, picture: nil)
         }
     }
