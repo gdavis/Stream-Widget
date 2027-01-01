@@ -22,25 +22,35 @@ final class AgentSetupModel {
         let agent: AgentConfiguration
         let action: AgentConfiguration.Action
         let changes: [ConfigChange]
+        let endsAccess: Bool
 
         var id: String { agent.id }
     }
 
-    private(set) var rows: [Row]
+    private(set) var rows: [Row] = []
     private(set) var hasBackups = false
     let connection: AgentConnection
     let backups: ConfigBackups
 
     @ObservationIgnored private let approvals: ClientApprovals
+    @ObservationIgnored private let home: URL
 
     init(connection: AgentConnection, backups: ConfigBackups, approvals: ClientApprovals, home: URL = .homeDirectory) {
-        rows = AgentConfiguration.all(home: home, connection: connection).map { Row(agent: $0) }
         self.connection = connection
         self.backups = backups
         self.approvals = approvals
+        self.home = home
+        findAgents()
+    }
+
+    private func findAgents() {
+        rows = AgentConfiguration.all(home: home, connection: connection).map { agent in
+            rows.first { $0.id == agent.id } ?? Row(agent: agent)
+        }
     }
 
     func refresh() async {
+        findAgents()
         hasBackups = FileManager.default.fileExists(atPath: backups.folder.path)
         for row in rows {
             let result = await Self.status(of: row.agent)
@@ -59,7 +69,7 @@ final class AgentSetupModel {
 
     func preview(_ row: Row) async -> Preview? {
         do {
-            return Preview(agent: row.agent, action: row.action, changes: try await Self.changes(for: row.action, to: row.agent))
+            return try await Self.preview(row.action, of: row.agent, among: rows.map(\.agent))
         } catch {
             update(row.id) { $0.error = error.localizedDescription }
             return nil
@@ -74,8 +84,8 @@ final class AgentSetupModel {
     func perform(_ preview: Preview) async {
         do {
             try await Self.apply(preview.changes, to: preview.agent, backups: backups)
-            if preview.action == .remove {
-                approvals.grants.filter { $0.client.name.lowercased().hasPrefix(preview.id) }.forEach(approvals.revoke)
+            if preview.endsAccess {
+                approvals.grants.filter { $0.client.name.lowercased().hasPrefix(preview.agent.client) }.forEach(approvals.revoke)
             }
             await refresh()
             update(preview.id) { $0.wasJustInstalled = preview.action == .install }
@@ -96,8 +106,13 @@ final class AgentSetupModel {
     }
 
     @concurrent
-    private static func changes(for action: AgentConfiguration.Action, to agent: AgentConfiguration) async throws -> [ConfigChange] {
-        try agent.changes(for: action)
+    private static func preview(
+        _ action: AgentConfiguration.Action, of agent: AgentConfiguration, among agents: [AgentConfiguration]
+    ) async throws -> Preview {
+        Preview(
+            agent: agent, action: action, changes: try agent.changes(for: action),
+            endsAccess: try action == .remove && agent.isLastProfile(in: agents)
+        )
     }
 
     @concurrent

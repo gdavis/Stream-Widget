@@ -72,7 +72,9 @@ An entry names one copy's executable. The page says which copy each agent is set
 
 ### Custom Claude folders
 
-The app can't see a folder set with `CLAUDE_CONFIG_DIR`. Set up Claude Code, then link the plugin to that folder:
+Claude Code can keep separate profiles in folders set with `CLAUDE_CONFIG_DIR`. The app can't read that variable, so it looks in the home folder for names that start with `.claude-` and have a `.claude.json` inside, which Claude adds the first time it uses one. Each has its own row, such as **Claude Code (personal)** for `~/.claude-personal`, so a profile only reports to the stream if you set it up. Approvals are shared, because every profile runs the same client, and they're revoked when the last profile is removed.
+
+For a folder anywhere else, set up Claude Code, then link the plugin to it:
 
 ```sh
 mkdir -p "$CLAUDE_CONFIG_DIR/skills"

@@ -124,6 +124,40 @@ final class AgentSetupTests {
         #expect(try read(".claude.json") == expected)
     }
 
+    @Test func profilesAreFoundByTheSettingsClaudeKeepsInThem() throws {
+        try write("{}", to: ".claude-work/.claude.json")
+        try write("{}", to: ".claude-personal/.claude.json")
+        try write("{}", to: ".claude-notes/settings.json")
+        try write("{}", to: ".claude-backup.json")
+        #expect(AgentConfiguration.all(home: home, connection: connection(Self.release)).map(\.name) == [
+            "Claude Code", "Claude Code (personal)", "Claude Code (work)", "Codex"
+        ])
+    }
+
+    @Test func eachProfileIsSetUpOnItsOwn() throws {
+        let entry = #"{"mcpServers": {"stream_widget": {"type": "http", "url": "http://127.0.0.1:8787/mcp"}}}"#
+        for path in [".claude.json", ".claude-personal/.claude.json", ".claude-work/.claude.json"] { try write(entry, to: path) }
+        let agents = AgentConfiguration.all(home: home, connection: connection(Self.release))
+        let personal = try #require(agents.first { $0.id == "claude-personal" })
+        try perform(.install, on: personal)
+        #expect(try personal.status() == .installed)
+        #expect(exists(".claude-personal/skills/stream-widget/.mcp.json"))
+        #expect(try json(".claude-personal/.claude.json") == ["mcpServers": [:]])
+        for other in [".claude", ".claude-work"] { #expect(!exists("\(other)/skills")) }
+        for path in [".claude.json", ".claude-work/.claude.json"] { #expect(try read(path) == entry) }
+    }
+
+    @Test func accessEndsWithTheLastProfile() throws {
+        try write("{}", to: ".claude-personal/.claude.json")
+        let agents = AgentConfiguration.all(home: home, connection: connection(Self.release))
+        let personal = try #require(agents.first { $0.id == "claude-personal" })
+        for agent in agents { try perform(.install, on: agent) }
+        #expect(try !personal.isLastProfile(in: agents))
+        #expect(try codex.isLastProfile(in: agents))
+        try perform(.remove, on: claude)
+        #expect(try personal.isLastProfile(in: agents))
+    }
+
     // MARK: - Codex
 
     private static let codexConfig = """

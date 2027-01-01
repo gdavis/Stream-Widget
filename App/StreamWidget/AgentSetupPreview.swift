@@ -16,7 +16,7 @@ struct AgentSetupPreview: View {
                     .font(.headline)
                 Text("Nothing has changed yet. Red lines will be removed, and green lines will be added.")
                     .foregroundStyle(.secondary)
-                if !isInstalling {
+                if preview.endsAccess {
                     Text("\(preview.agent.name) will also lose its access to Stream Widget.")
                         .foregroundStyle(.secondary)
                 }

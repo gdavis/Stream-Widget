@@ -33,7 +33,7 @@ struct AgentSetupSection: View {
             )
         } footer: {
             HStack(alignment: .firstTextBaseline) {
-                Text("Files are backed up before they’re edited. Remove takes out only what Stream Widget added, and the agent’s access.")
+                Text("Files are backed up before they’re edited. Remove takes out only what Stream Widget added. An agent also loses its access once none of its profiles are set up.")
                 Spacer()
                 Button("Show Backups") { NSWorkspace.shared.open(setup.backups.folder) }
                     .buttonStyle(.link)
