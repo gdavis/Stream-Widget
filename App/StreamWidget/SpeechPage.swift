@@ -11,8 +11,8 @@ struct SpeechPage: View {
         Form {
             Section {
                 Toggle(isOn: $speech.isOn) {
-                    Text("Read messages aloud with Hail")
-                    Text("Hail says each message and shows it on a card, along with your agents’ cards.")
+                    Text("Read messages aloud with Howl")
+                    Text("Howl says each message and shows it on a card, along with your agents’ cards.")
                 }
                 if speech.isOn {
                     HailStatusRow(hail: speech.hail)
@@ -55,13 +55,13 @@ private struct HailStatusRow: View {
     private var summary: (text: String, detail: String?, color: Color) {
         switch hail.status {
         case .off: ("Off", nil, .secondary)
-        case .notRunning: ("Hail isn’t open", "Open Hail and it connects by itself.", .orange)
-        case .connecting: ("Connecting to Hail…", nil, .orange)
-        case .waitingForApproval: ("Waiting for Hail…", "If Hail asks about Stream Widget, choose Always Allow.", .orange)
-        case .connected where hail.voices.isEmpty: ("Connected to Hail", "Hail is getting its voices ready.", .orange)
-        case .connected: ("Connected to Hail", nil, .green)
-        case .refused: ("Hail didn’t allow Stream Widget", "Try again, then choose Always Allow in Hail.", .red)
-        case .outdated: ("Hail needs an update", "This version can’t read messages from other apps.", .red)
+        case .notRunning: ("Howl isn’t open", "Open Howl and it connects by itself.", .orange)
+        case .connecting: ("Connecting to Howl…", nil, .orange)
+        case .waitingForApproval: ("Waiting for Howl…", "If Howl asks about Stream Widget, choose Always Allow.", .orange)
+        case .connected where hail.voices.isEmpty: ("Connected to Howl", "Howl is getting its voices ready.", .orange)
+        case .connected: ("Connected to Howl", nil, .green)
+        case .refused: ("Howl didn’t allow Stream Widget", "Try again, then choose Always Allow in Howl.", .red)
+        case .outdated: ("Howl needs an update", "This version can’t read messages from other apps.", .red)
         }
     }
 
@@ -97,7 +97,7 @@ private struct SpeechRuleRow: View {
         LabeledContent {
             Button("Test", systemImage: "play.fill", action: test)
                 .disabled(!canTest)
-                .help(canTest ? "Hear a sample in Hail" : "Connect to Hail to hear a sample")
+                .help(canTest ? "Hear a sample in Howl" : "Connect to Howl to hear a sample")
                 .accessibilityLabel("Test \(title)")
             Button("Edit…", action: edit)
                 .accessibilityLabel("Edit \(title)")
@@ -161,7 +161,7 @@ private struct SpeechPictureSection: View {
 
 private extension HailConnection {
     func voiceSummary(for rule: SpeechRule) -> String {
-        let voice = rule.voice.map(voiceName) ?? "Hail’s default voice"
+        let voice = rule.voice.map(voiceName) ?? "Howl’s default voice"
         return rule.trigger.canHaveMessage && rule.viewersChooseVoice ? "\(voice), or the viewer’s choice" : voice
     }
 }

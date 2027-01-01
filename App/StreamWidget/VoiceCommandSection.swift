@@ -121,7 +121,7 @@ struct HailVoicePicker: View {
             }
         }
         if voices.isEmpty {
-            Text("Connect to Hail to choose from its voices.")
+            Text("Connect to Howl to choose from its voices.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }

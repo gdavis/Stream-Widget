@@ -10,7 +10,7 @@ final class HailConnection {
         case off, notRunning, connecting, waitingForApproval, connected, refused, outdated
     }
 
-    private static let bundleID = "com.incominghail.Hail"
+    private static let bundleID = "com.downloadhowl.Howl"
     private static let pause = Duration.seconds(3)
     /// How long to keep asking a running Hail that doesn't answer.
     private static let patience = Duration.seconds(120)

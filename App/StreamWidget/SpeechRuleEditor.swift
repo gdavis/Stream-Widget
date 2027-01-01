@@ -35,7 +35,7 @@ struct SpeechRuleEditor: View {
                 if rule.trigger.hasOptionalMessage {
                     Toggle("Only with a message", isOn: $rule.needsMessage)
                 }
-                HailVoicePicker(voice: $rule.voice, voices: voices, placeholder: "Hail’s default voice")
+                HailVoicePicker(voice: $rule.voice, voices: voices, placeholder: "Howl’s default voice")
                 if rule.trigger.canHaveMessage {
                     Toggle(isOn: $rule.viewersChooseVoice) {
                         Text("Viewers can choose the voice")
