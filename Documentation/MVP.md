@@ -97,9 +97,9 @@ The app posts a silent macOS banner, with no sound, when an agent needs the stre
 - Settings has one switch, on by default. The Simulator has its own switch, off by default and never saved, that lets its failing task and an "Agent needs attention" sample post banners.
 - Authorization is requested at launch when the switch is on, and again when it's turned on. If macOS denies it, nothing is posted.
 
-While a session is live, the app also writes a one-line reminder to `~/Library/Application Support/Stream Widget/live-session-reminder.txt`, and deletes it when the session ends. A `UserPromptSubmit` hook in the streamer's Claude Code user settings prints that file, so each message carries the reminder while live and nothing otherwise. The reminder's text comes from the same rules.
+While a session is live, the app also writes a one-line reminder to `~/Library/Application Support/Stream Widget/live-session-reminder.txt`, and deletes it when the session ends. A `UserPromptSubmit` hook, which setting up Claude Code or Codex on the Integrations page adds, prints that file, so each message carries the reminder while live and nothing otherwise. The reminder's text comes from the same rules.
 
-Hooks only remind. They don't publish rows: they see turns, not commit-sized tasks, and can only signal working or done, since a stream-safe summary can't be taken from prompts or tool output. A hook-driven row would also duplicate or conflict with the agent's own task rows. Codex has its own hook system, not yet set up.
+Hooks only remind. They don't publish rows: they see turns, not commit-sized tasks, and can only signal working or done, since a stream-safe summary can't be taken from prompts or tool output. A hook-driven row would also duplicate or conflict with the agent's own task rows.
 
 Agents can only publish. No tool lets an agent read the session, chat or other agents' messages.
 

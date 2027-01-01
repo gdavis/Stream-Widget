@@ -5,6 +5,7 @@ import SwiftUI
 struct IntegrationsPage: View {
     let twitch: TwitchModel
     let approvals: ClientApprovals
+    let agentSetup: AgentSetupModel
     @Bindable var projects: ProjectsModel
 
     var body: some View {
@@ -14,7 +15,8 @@ struct IntegrationsPage: View {
                     .foregroundStyle(.secondary)
             }
             TwitchSettings(twitch: twitch)
-            ApprovedClientsSection(approvals: approvals)
+            AgentSetupSection(setup: agentSetup)
+            ApprovedClientsSection(approvals: approvals, includesSetup: false)
             Section {
                 Toggle(isOn: $projects.showsCommits) {
                     Text("Git")

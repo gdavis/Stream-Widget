@@ -57,13 +57,29 @@ The target uses automatic signing with the project's development team, hardened 
 
 ## Client configuration
 
-**Integrations → Set up a new agent** copies what each agent needs for the running build:
+**Integrations → Set up agents** sets up each agent with the running copy of the app. **Preview** shows the changes first, and files are backed up to `~/Library/Application Support/Stream Widget/Backups` before they're edited.
 
-- **Claude Code:** `claude mcp add --scope user stream_widget -- '<executable>' --mcp-stdio`. It refuses if the name is taken, so run `claude mcp remove stream_widget -s user` first to replace an entry. The npm version can run under `node`, so it can only use **Allow Once**. Use the native version for a saved approval.
-- **Codex:** `codex mcp add stream_widget -- '<executable>' --mcp-stdio`. It replaces an existing entry.
-- **T3 Code and other apps:** a command-based server with the executable as its command and `--mcp-stdio` as its argument. An app's own entry can take the place of the agent's, so don't add the server there by URL: its token stops working when Stream Widget restarts.
+- **Claude Code:** adds a plugin in `~/.claude/skills/stream-widget` with the server and the live session reminder. It also removes the `stream_widget` entry that `claude mcp add` put in `~/.claude.json`, because Claude would connect to both. The npm version can run under `node`, so it can only use **Allow Once**. Use the native version for a saved approval.
+- **Codex:** adds the server and the reminder hook to `~/.codex/config.toml`. Codex only runs the hook once it's trusted with `/hooks`.
+- **T3 Code:** works through the Claude Code and Codex it runs. Its own entry can take the place of theirs, so don't add the server there.
+- **Other apps:** **Set it up yourself** has the command and its argument.
 
-Each agent has the server in its user configuration, so it can report from every project, and still needs only one approval, because approvals follow the client, not the project. The repository has no project configuration for the server. Entries name one build's executable, so they need updating if that build moves, and again once the app is installed. The executable and the app must be signed by the same team.
+Each agent has the server in its user configuration, so it can report from every project, and still needs only one approval, because approvals follow the client, not the project. The repository has no project configuration for the server.
+
+### Debug and release builds
+
+An entry names one copy's executable. The page says which copy each agent is set up with, and **Use This Copy** switches it to the one that's running. Opening a copy never switches an agent by itself. Both copies use the same port, so only one can accept agents at a time. The executable and the app must be signed by the same team.
+
+### Custom Claude folders
+
+The app can't see a folder set with `CLAUDE_CONFIG_DIR`. Set up Claude Code, then link the plugin to that folder:
+
+```sh
+mkdir -p "$CLAUDE_CONFIG_DIR/skills"
+ln -s ~/.claude/skills/stream-widget "$CLAUDE_CONFIG_DIR/skills/stream-widget"
+```
+
+### Connecting by URL
 
 Entries that use the server's URL with `--mcp-headers` still work: `headersHelper` in Claude Code, and `http_headers_helper` in Codex. Both run the helper again after a 401 or 403.
 
