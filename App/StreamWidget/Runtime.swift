@@ -1,5 +1,6 @@
 import Foundation
 import LocalMCP
+import StreamAgents
 import StreamEvents
 import StreamServer
 
@@ -8,6 +9,7 @@ final class Runtime {
     let history: HistoryModel
     let events: EventManager
     let server: LocalServer
+    let agentSetup: AgentSetupModel
     let twitch: TwitchModel
     let speech: SpeechModel
     let projects: ProjectsModel
@@ -16,7 +18,7 @@ final class Runtime {
     let artwork = WidgetArtwork()
     let simulator: Simulator
     let notifier = AgentNotifier(delivery: SystemNotifications())
-    let reminder = SessionReminder(url: .applicationSupportDirectory.appending(path: "Stream Widget/live-session-reminder.txt"))
+    let reminder: SessionReminder
 
     init() {
         history = HistoryModel()
@@ -27,6 +29,15 @@ final class Runtime {
         } onSessionEnd: {
             agents.end($0)
         }
+        let folder = URL.applicationSupportDirectory.appending(path: "Stream Widget", directoryHint: .isDirectory)
+        reminder = SessionReminder(url: folder.appending(path: "live-session-reminder.txt"))
+        agentSetup = AgentSetupModel(
+            connection: AgentConnection(
+                executable: Bundle.main.executablePath ?? CommandLine.arguments[0], arguments: [StdioBridge.argument], reminder: reminder.url
+            ),
+            backups: ConfigBackups(folder: folder.appending(path: "Backups")),
+            approvals: server.approvals
+        )
         projects = ProjectsModel(events: events)
         promos = PromosModel(events: events)
         let images = ChatImages()
